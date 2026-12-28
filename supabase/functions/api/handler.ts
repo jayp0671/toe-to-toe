@@ -9,6 +9,10 @@
  *   POST /api/crew/leave       {crew_id}
  *   POST /api/push/subscribe   {subscription}: save this device's Web Push subscription.
  *   POST /api/push/prefs       {prefs}: notification types, on all of the caller's devices.
+ *   POST /api/season/signup    {season_id, home_tz}: join next season (sign-ups only).
+ *   POST /api/season/leave     {season_id}: withdraw, or become Inactive after the lock.
+ *   POST /api/admin/settings   {season_id, scoring, modifiers, crew_game_on}: commissioner, before
+ *                              the roster lock.
  *   POST /api/account/delete   {confirm: "DELETE"}
  */
 import {
@@ -21,6 +25,11 @@ import {
   pushPrefsSchema,
 } from '../../../packages/engine/src/schemas/account.ts';
 import { pushSubscribeSchema } from '../../../packages/engine/src/schemas/push.ts';
+import {
+  seasonLeaveSchema,
+  seasonSettingsSchema,
+  seasonSignupSchema,
+} from '../../../packages/engine/src/schemas/season.ts';
 import type { z } from 'zod';
 import type { Db } from '../_shared/db.ts';
 import {
@@ -47,6 +56,9 @@ const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/crew/leave': { POST: leaveCrew },
   '/push/subscribe': { POST: subscribePush },
   '/push/prefs': { POST: savePrefs },
+  '/season/signup': { POST: seasonSignup },
+  '/season/leave': { POST: seasonLeave },
+  '/admin/settings': { POST: seasonSettings },
   '/account/delete': { POST: deleteAccount },
 };
 
@@ -226,6 +238,53 @@ async function savePrefs({ db, userId, req }: Ctx): Promise<Response> {
     .eq('user_id', userId);
   if (error) throw new Error(error.message);
   return json(200, { ok: true });
+}
+
+const SEASON_ERRORS: Record<string, [number, string]> = {
+  not_found: [404, 'That season was not found.'],
+  closed: [409, 'Sign-ups and settings are closed for this season.'],
+  forbidden: [403, 'Only the commissioner can change settings.'],
+};
+
+function seasonResult(data: unknown, error: { message: string } | null): Response {
+  if (error) throw new Error(error.message);
+  if (data === 'ok') return json(200, { ok: true });
+  const [status, message] = SEASON_ERRORS[String(data)] ?? [500, 'Could not save.'];
+  return fail(status, String(data), message);
+}
+
+async function seasonSignup({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, seasonSignupSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('season_signup', {
+    p_user_id: userId,
+    p_season_id: input.season_id,
+    p_home_tz: input.home_tz,
+  });
+  return seasonResult(data, error);
+}
+
+async function seasonLeave({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, seasonLeaveSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('season_leave', {
+    p_user_id: userId,
+    p_season_id: input.season_id,
+  });
+  return seasonResult(data, error);
+}
+
+async function seasonSettings({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, seasonSettingsSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('season_settings', {
+    p_user_id: userId,
+    p_season_id: input.season_id,
+    p_scoring: input.scoring,
+    p_modifiers: input.modifiers,
+    p_crew_game: input.crew_game_on,
+  });
+  return seasonResult(data, error);
 }
 
 async function deleteAccount({ db, userId, req }: Ctx): Promise<Response> {

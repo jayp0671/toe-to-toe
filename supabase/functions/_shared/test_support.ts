@@ -134,3 +134,36 @@ export async function fixture(name: string): Promise<Record<string, unknown>> {
   const url = new URL(`../../../tests/fixtures/${name}`, import.meta.url);
   return JSON.parse(await Deno.readTextFile(url)) as Record<string, unknown>;
 }
+
+export interface TestCrew {
+  id: string;
+  /** The first one is the commissioner. */
+  users: TestUser[];
+  remove: () => Promise<void>;
+}
+
+/** A throwaway Eastern crew. Removing it removes its seasons, then its users. */
+export async function createTestCrew(db: Db, size: number): Promise<TestCrew> {
+  const users: TestUser[] = [];
+  for (let i = 0; i < size; i++) users.push(await createTestUser(db));
+  const code = crypto.randomUUID().slice(0, 8).toUpperCase();
+  const crew = await db.rpc('crew_create', {
+    p_user_id: users[0]?.id ?? '',
+    p_name: 'Test Crew',
+    p_invite_code: code,
+  });
+  if (crew.error) throw crew.error;
+  for (const user of users.slice(1)) {
+    const joined = await db.rpc('crew_join', { p_user_id: user.id, p_invite_code: code });
+    if (joined.error) throw joined.error;
+  }
+  return {
+    id: crew.data,
+    users,
+    remove: async () => {
+      const { error } = await db.from('crews').delete().eq('id', crew.data);
+      if (error) throw error;
+      for (const user of users) await user.remove();
+    },
+  };
+}

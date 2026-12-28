@@ -70,3 +70,9 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - P2.3 done: `scheduler.ts` (added fast-check, named by the plan).
 - Ask Jay (P2.3): a 5-player crew with exactly 7 regular days left (start 11 days before month
   end) can't avoid back-to-back byes, so no short season there; it starts on the 1st [current].
+- P2.4 done: season tables + RLS, `jobs-season`, `/api/season/signup|leave`,
+  `/api/admin/settings`, modifier draw. Jay: add `CRON_SECRET` (docs/STAGING.md). Not built:
+  `/api/admin/remove-player`, `/cancel-season`; the mid-month first season.
+- Ask Jay (P2.4): how does a mid-month first season start (who triggers it, when do sign-ups
+  lock)? Leaving mid-season: does yesterday's not-yet-locked game stand [yes]? May a modifier
+  type repeat in a season [yes]?

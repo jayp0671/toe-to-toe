@@ -105,3 +105,4 @@ export {
   type SeasonInput,
   type SeasonShape,
 } from './scheduler.ts';
+export { drawModifiers, type DrawInput } from './modifiers.ts';

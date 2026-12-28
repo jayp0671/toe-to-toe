@@ -55,6 +55,52 @@ export type Database = {
 isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "audit_log_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"byes": {
+                  Row: {
+                    "date": string,"season_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "date": string,"season_id": string,"user_id": string
+                  }
+                  Update: {
+                    "date"?: string,"season_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "byes_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"crew_games": {
+                  Row: {
+                    "beaten": number,"beaten_by": number,"date": string,"result": string,"score": number,"season_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "beaten": number,"beaten_by": number,"date": string,"result": string,"score": number,"season_id": string,"user_id": string
+                  }
+                  Update: {
+                    "beaten"?: number,"beaten_by"?: number,"date"?: string,"result"?: string,"score"?: number,"season_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_games_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
+      referencedColumns: ["id"]
     }
                   ]
                 },"crew_members": {
@@ -123,6 +169,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"games": {
+                  Row: {
+                    "date": string,"id": string,"is_forfeit": boolean,"phase": string,"player_a": string,"player_b": string,"score_a": number | null,"score_b": number | null,"season_id": string,"series_id": string | null,"status": Database["public"]['Enums']["game_status"],"winner": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "date": string,"id"?: string,"is_forfeit"?: boolean,"phase"?: string,"player_a": string,"player_b": string,"score_a"?: number | null,"score_b"?: number | null,"season_id": string,"series_id"?: string | null,"status"?: Database["public"]['Enums']["game_status"],"winner"?: string | null
+                  }
+                  Update: {
+                    "date"?: string,"id"?: string,"is_forfeit"?: boolean,"phase"?: string,"player_a"?: string,"player_b"?: string,"score_a"?: number | null,"score_b"?: number | null,"season_id"?: string,"series_id"?: string | null,"status"?: Database["public"]['Enums']["game_status"],"winner"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "games_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "games_series_id_fkey"
+      columns: ["series_id"]
+isOneToOne: false
+      referencedRelation: "playoff_series"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"hours": {
                   Row: {
                     "distance_m": number,"flights": number,"hour_start_utc": string,"steps": number,"user_id": string
@@ -140,6 +212,26 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"modifiers": {
+                  Row: {
+                    "date": string,"season_id": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "date": string,"season_id": string,"type": string
+                  }
+                  Update: {
+                    "date"?: string,"season_id"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "modifiers_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
       referencedColumns: ["id"]
     }
                   ]
@@ -163,6 +255,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"playoff_series": {
+                  Row: {
+                    "id": string,"round": number,"season_id": string,"seed_a": number,"seed_b": number,"winner": string | null,"wins_a": number,"wins_b": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"round": number,"season_id": string,"seed_a": number,"seed_b": number,"winner"?: string | null,"wins_a"?: number,"wins_b"?: number
+                  }
+                  Update: {
+                    "id"?: string,"round"?: number,"season_id"?: string,"seed_a"?: number,"seed_b"?: number,"winner"?: string | null,"wins_a"?: number,"wins_b"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "playoff_series_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"push_subscriptions": {
                   Row: {
                     "created_at": string,"endpoint": string,"keys": NonNullable<Json>,"prefs": NonNullable<Json>,"user_id": string
@@ -180,6 +292,46 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"season_players": {
+                  Row: {
+                    "crew_l": number,"crew_t": number,"crew_w": number,"h2h_l": number,"h2h_t": number,"h2h_w": number,"home_tz": string,"inactive_from": string | null,"points_against": number,"points_for": number,"rank": number | null,"season_id": string,"seed": number | null,"status": string,"steps": number,"streak_length": number,"streak_result": string | null,"user_id": string,"win_pct_thousandths": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "crew_l"?: number,"crew_t"?: number,"crew_w"?: number,"h2h_l"?: number,"h2h_t"?: number,"h2h_w"?: number,"home_tz": string,"inactive_from"?: string | null,"points_against"?: number,"points_for"?: number,"rank"?: number | null,"season_id": string,"seed"?: number | null,"status"?: string,"steps"?: number,"streak_length"?: number,"streak_result"?: string | null,"user_id": string,"win_pct_thousandths"?: number
+                  }
+                  Update: {
+                    "crew_l"?: number,"crew_t"?: number,"crew_w"?: number,"h2h_l"?: number,"h2h_t"?: number,"h2h_w"?: number,"home_tz"?: string,"inactive_from"?: string | null,"points_against"?: number,"points_for"?: number,"rank"?: number | null,"season_id"?: string,"seed"?: number | null,"status"?: string,"steps"?: number,"streak_length"?: number,"streak_result"?: string | null,"user_id"?: string,"win_pct_thousandths"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "season_players_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"seasons": {
+                  Row: {
+                    "bracket_size": number | null,"crew_game_on": boolean,"crew_id": string,"draw_seed": string | null,"id": string,"modifier_config": NonNullable<Json>,"month": string,"rosters_locked_at": string | null,"scoring_config": NonNullable<Json>,"start_date": string,"status": Database["public"]['Enums']["season_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bracket_size"?: number | null,"crew_game_on"?: boolean,"crew_id": string,"draw_seed"?: string | null,"id"?: string,"modifier_config"?: NonNullable<Json>,"month": string,"rosters_locked_at"?: string | null,"scoring_config"?: NonNullable<Json>,"start_date": string,"status"?: Database["public"]['Enums']["season_status"]
+                  }
+                  Update: {
+                    "bracket_size"?: number | null,"crew_game_on"?: boolean,"crew_id"?: string,"draw_seed"?: string | null,"id"?: string,"modifier_config"?: NonNullable<Json>,"month"?: string,"rosters_locked_at"?: string | null,"scoring_config"?: NonNullable<Json>,"start_date"?: string,"status"?: Database["public"]['Enums']["season_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "seasons_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
       referencedColumns: ["id"]
     }
                   ]
@@ -260,7 +412,21 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "revealed_modifiers": {
+                  Row: {
+                    "date": string,"season_id": string,"type": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "modifiers_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "account_prepare_delete":
@@ -290,6 +456,27 @@ isOneToOne: false
               "home_tz": string,"last_sync_at": string,"today": string,"yesterday": string
             }[]
                            },
+"season_leave":
+{ Args: { "p_season_id": string,"p_user_id": string }; Returns: string
+                           },
+"season_lock":
+{ Args: { "p_draw_seed": string,"p_modifiers": Json,"p_scoring": Json,"p_season_id": string }; Returns: string
+                           },
+"season_publish":
+{ Args: { "p_days": Json,"p_modifiers": Json,"p_season_id": string }; Returns: string
+                           },
+"season_settings":
+{ Args: { "p_crew_game": boolean,"p_modifiers": Json,"p_scoring": Json,"p_season_id": string,"p_user_id": string }; Returns: string
+                           },
+"season_signup":
+{ Args: { "p_home_tz": string,"p_season_id": string,"p_user_id": string }; Returns: string
+                           },
+"seasons_open_due":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"seasons_start_due":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "sync_apply":
 { Args: { "p_days": Json,"p_home_tz": string,"p_hours": Json,"p_source_hours": Json,"p_user_id": string }; Returns: Json
                            },
@@ -303,7 +490,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "daily_status": "live"|"finalizing"|"locked"|"review"|"voided"
+            "daily_status": "live"|"finalizing"|"locked"|"review"|"voided","game_status": "scheduled"|"live"|"finalizing"|"review"|"final","season_status": "draft"|"signup"|"scheduled"|"live"|"rest"|"playoffs"|"final"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -423,7 +610,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "daily_status": ["live", "finalizing", "locked", "review", "voided"]
+            "daily_status": ["live", "finalizing", "locked", "review", "voided"],"game_status": ["scheduled", "live", "finalizing", "review", "final"],"season_status": ["draft", "signup", "scheduled", "live", "rest", "playoffs", "final", "cancelled"]
           }
         }
 } as const
