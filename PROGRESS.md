@@ -10,8 +10,9 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - Staging deployed 2026-12-28 (https://staging.toe-to-toe.pages.dev), custom Gmail SMTP for codes.
 - First real sync worked 2026-12-28 (Jay, Shortcut built by `shortcut/generate.py`, signed at
   sign.shortcuty.app). Phone had `device_tz` typed by hand; the generator now sends "unknown".
-- Not done: automations, friends' copy and profiles, 7-day sync report (PLAN §16).
-- Next: finish the 7-day phone test (`docs/STAGING.md` 6-7, `shortcut/`). Then P1.1.
+- Jay's automation works. Jay decided (2026-12-28) to skip the 7-day real-phone test for now and use
+  simulated data. Phase 0 exit is NOT proven on friends' phones; only the seeded local report passes.
+- Next: P2 in its own session (from `claude/p1-foundation`). Friends' Shortcut: `shortcut/generate.py`.
 - Jay (2026-12-28): each new phase (P1 onward) runs in its own new session, not the main chat.
 
 ## Facts
