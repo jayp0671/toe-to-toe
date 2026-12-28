@@ -8,7 +8,9 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
   Shortcut guide, `/debug` page, staging deploy workflow, sync report.
 - Jay decided (2026-12-28): finish the Phase 0 phone test before any Phase 1 work.
 - Staging deployed 2026-12-28 (https://staging.toe-to-toe.pages.dev), custom Gmail SMTP for codes.
-- Not done: tester profiles, Shortcut on phones, 7-day sync report (PLAN §16).
+- First real sync worked 2026-12-28 (Jay, Shortcut built by `shortcut/generate.py`, signed at
+  sign.shortcuty.app). Phone had `device_tz` typed by hand; the generator now sends "unknown".
+- Not done: automations, friends' copy and profiles, 7-day sync report (PLAN §16).
 - Next: finish the 7-day phone test (`docs/STAGING.md` 6-7, `shortcut/`). Then P1.1.
 - Jay (2026-12-28): each new phase (P1 onward) runs in its own new session, not the main chat.
 
