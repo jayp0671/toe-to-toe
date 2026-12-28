@@ -50,7 +50,7 @@ select is((select commissioner_id from public.crews where id = (select crew from
   '00000000-0000-4000-aaaa-000000000002'::uuid, 'the shared crew was handed over');
 select is((select count(*)::int from public.crews where invite_code = 'ACCTSOLO'), 0, 'solo crew removed');
 select is((select count(*)::int from public.audit_log where action = 'crew.commissioner_transfer'
-  and actor is null), 1, 'the audit entry stays, anonymized');
+  and actor is null and after ->> 'crew_id' = (select crew::text from t)), 1, 'the audit entry stays, anonymized');
 
 select * from finish();
 rollback;
