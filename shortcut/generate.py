@@ -86,7 +86,13 @@ HAS_VALUE, NO_VALUE, IS = 100, 101, 4
 STEPS_ONLY = "--steps-only" in sys.argv
 
 # Settings. The first two Text actions are filled in by import questions.
-for name, default in (("Sync Key", ""), ("Server", ""), ("Version", None)):
+def option(flag):
+    """Value after a command-line flag, to pre-fill a personal copy. Never share such a copy."""
+    return sys.argv[sys.argv.index(flag) + 1] if flag in sys.argv else ""
+
+
+for name, default in (("Sync Key", option("--key")), ("Server", option("--server")),
+                      ("Version", None)):
     if default is None:
         default = pathlib.Path(__file__).with_name("VERSION").read_text().strip()
     setvar(name, add("gettext", name + " Text", WFTextActionText=default))
