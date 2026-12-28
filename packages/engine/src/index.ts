@@ -82,3 +82,15 @@ export {
   type ScoreLineKind,
   type ScoringInput,
 } from './scoring.ts';
+export { crewGame, type CrewGameResult, type Result } from './crew-game.ts';
+export {
+  computeStandings,
+  gameResult,
+  type InactiveFrom,
+  type Pairing,
+  type PlayerDay,
+  type Record3,
+  type Standings,
+  type StandingsInput,
+  type StandingsRow,
+} from './standings.ts';

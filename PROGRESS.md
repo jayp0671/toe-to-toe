@@ -64,3 +64,6 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - Ask Jay (current reading in brackets): 10K Jackpot when the commissioner changed the bonus
   [always 10.00]; does Pure Steps drop flight points [yes]; half-hour zones, where an hour row
   straddles 8 PM / 9 AM [the row's local start time decides].
+- P2.2 done: `crew-game.ts`, `standings.ts`, `random.ts`.
+- Ask Jay (P2.2): streak counts head-to-head only? [yes]; a forfeit adds nothing to PA [yes]; a
+  game between two Inactive players has no result [yes].
