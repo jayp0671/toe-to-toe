@@ -29,9 +29,9 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
   CI now runs the real e2e on WebKit; not tried yet (cloud containers only have Chromium).
 - Checkpoints P1.1–P1.6 still need the on-iPhone parts.
 - P2 note: deleting an account removes the users row, so game tables must not cascade from it.
-- More choices to confirm: week starts Monday; equal steps share a rank; deleting the only member
+- Also confirmed: week starts Monday; equal steps share a rank; deleting the only member
   of a crew removes that crew.
-- Choices to confirm with Jay: username 3-20 of a-z 0-9 _; photo avatars have public (unguessable)
+- Confirmed by Jay (2026-12-28): username 3-20 of a-z 0-9 _; photo avatars have public (unguessable)
   URLs; a member who left can rejoin (tenure restarts); "removed" can't; the only member can't leave.
 - E2E in cloud containers: `E2E_BROWSER=chromium` (no WebKit). If local functions fail with
   `UnknownIssuer`, copy the host Deno npm cache (plus each package's registry.json) into the
