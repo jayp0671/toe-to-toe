@@ -97,6 +97,7 @@ for name, default in (("Sync Key", option("--key")), ("Server", option("--server
         default = pathlib.Path(__file__).with_name("VERSION").read_text().strip()
     setvar(name, add("gettext", name + " Text", WFTextActionText=default))
 
+# device_tz is informational only. The "VV" date format came out empty on iOS.
 # Manual "Health" samples are not filtered here: the server drops them.
 for kind, list_name in (("Steps", "Steps List"), ("Flights Climbed", "Flights List"),
                         ("Walking + Running Distance", "Distance List")):
@@ -154,11 +155,9 @@ for key, list_name in (("steps", "Steps List"), ("flights", "Flights List"),
     end_if(group)
 
 sent_at = iso("Sent At", add("date", "Send Time"))
-zone = add("format.date", "Device TZ", WFDate=text(add("date", "Zone Time")),
-           WFDateFormatStyle="Custom", WFDateFormat="Custom", WFDateFormatString="VV")
 header = add("dictionary", "Header", WFItems=dictionary("Header", [
     ("v", 3, "1"), ("kind", 0, "samples"), ("sent_at", 0, sent_at),
-    ("device_tz", 0, zone), ("shortcut_version", 0, var("Version"))]))
+    ("device_tz", 0, "unknown"), ("shortcut_version", 0, var("Version"))]))
 body = add("setvalueforkey", "Body", WFDictionary=att(header), WFDictionaryKey="metrics",
            WFDictionaryValue=text(var("Metrics")))
 
