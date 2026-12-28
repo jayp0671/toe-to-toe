@@ -263,7 +263,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "app_now":
+            "account_prepare_delete":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
+"app_now":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "crew_create":

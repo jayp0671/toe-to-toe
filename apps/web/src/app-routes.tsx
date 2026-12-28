@@ -5,6 +5,7 @@ import { DebugPage } from './debug/DebugPage.tsx';
 import { ComponentsScreen } from './screens/components-screen.tsx';
 import { CrewScreen } from './screens/crew-screen.tsx';
 import { JoinScreen } from './screens/join-screen.tsx';
+import { PrivacyScreen } from './screens/privacy-screen.tsx';
 import { SyncSetupScreen } from './screens/sync-setup-screen.tsx';
 import { HomeScreen } from './screens/home-screen.tsx';
 import { PlaceholderScreen } from './screens/placeholder-screen.tsx';
@@ -37,6 +38,7 @@ export function AppRoutes({ Gate = Open }: { Gate?: GateType }) {
       <Route element={<AppLayout />}>
         <Route path="dev/components" element={<ComponentsScreen />} />
       </Route>
+      <Route path="privacy" element={<PrivacyScreen />} />
       <Route path="debug" element={<DebugPage />} />
     </Routes>
   );

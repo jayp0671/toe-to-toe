@@ -8,12 +8,18 @@
  *   POST /api/crew/join        {invite_code}
  *   POST /api/crew/leave       {crew_id}
  *   POST /api/push/subscribe   {subscription}: save this device's Web Push subscription.
+ *   POST /api/push/prefs       {prefs}: notification types, on all of the caller's devices.
+ *   POST /api/account/delete   {confirm: "DELETE"}
  */
 import {
   createCrewSchema,
   inviteCodeSchema,
   leaveCrewSchema,
 } from '../../../packages/engine/src/schemas/crew.ts';
+import {
+  deleteAccountSchema,
+  pushPrefsSchema,
+} from '../../../packages/engine/src/schemas/account.ts';
 import { pushSubscribeSchema } from '../../../packages/engine/src/schemas/push.ts';
 import type { z } from 'zod';
 import type { Db } from '../_shared/db.ts';
@@ -40,6 +46,8 @@ const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/crew/join': { POST: joinCrew },
   '/crew/leave': { POST: leaveCrew },
   '/push/subscribe': { POST: subscribePush },
+  '/push/prefs': { POST: savePrefs },
+  '/account/delete': { POST: deleteAccount },
 };
 
 /** The route part of the path: /functions/v1/api/sync-key/rotate and /api/sync-key/rotate both give /sync-key/rotate. */
@@ -194,13 +202,44 @@ async function subscribePush({ db, userId, req }: Ctx): Promise<Response> {
   if (!input) return badRequest();
   const { endpoint, keys } = input.subscription;
   // Keyed by device: a phone that changes account moves to the new one.
+  // A new device starts with the preferences already chosen on another.
+  const other = await db.from('push_subscriptions').select('prefs').eq('user_id', userId).limit(1);
+  if (other.error) throw new Error(other.error.message);
+  const prefs = other.data[0]?.prefs ?? {};
   const { error } = await db
     .from('push_subscriptions')
-    .upsert({ endpoint, keys, user_id: userId }, { onConflict: 'endpoint' });
+    .upsert({ endpoint, keys, prefs, user_id: userId }, { onConflict: 'endpoint' });
   if (error) {
     if (error.code === '23503')
       return fail(409, 'no_profile', 'Finish setting up your profile first.');
     throw new Error(error.message);
   }
+  return json(200, { ok: true });
+}
+
+async function savePrefs({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, pushPrefsSchema);
+  if (!input) return badRequest();
+  const { error } = await db
+    .from('push_subscriptions')
+    .update({ prefs: input.prefs })
+    .eq('user_id', userId);
+  if (error) throw new Error(error.message);
+  return json(200, { ok: true });
+}
+
+async function deleteAccount({ db, userId, req }: Ctx): Promise<Response> {
+  if (!(await body(req, deleteAccountSchema))) return badRequest();
+  const avatars = db.storage.from('avatars');
+  const files = await avatars.list(userId);
+  if (files.error) throw new Error(files.error.message);
+  if (files.data.length > 0) {
+    const removed = await avatars.remove(files.data.map((f) => `${userId}/${f.name}`));
+    if (removed.error) throw new Error(removed.error.message);
+  }
+  const prepared = await db.rpc('account_prepare_delete', { p_user_id: userId });
+  if (prepared.error) throw new Error(prepared.error.message);
+  const { error } = await db.auth.admin.deleteUser(userId);
+  if (error) throw new Error(error.message);
   return json(200, { ok: true });
 }

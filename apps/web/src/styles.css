@@ -33,8 +33,9 @@
   --player-9: #ff9f45;
 }
 
+/* Light: the system setting unless Appearance says otherwise, or Appearance = Light. */
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme='dark']) {
     --bg: #f6f7f9;
     --surface: #ffffff;
     --surface-2: #eef1f5;
@@ -51,6 +52,24 @@
     --modifier: #7b4fe0;
     --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 6%);
   }
+}
+
+:root[data-theme='light'] {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #eef1f5;
+  --border: #dce2ea;
+  --text: #0a0d12;
+  --text-2: #566273;
+  --accent-text: #5e7f00;
+  --you: #1f6feb;
+  --opponent: #e5483b;
+  --win: #12945a;
+  --loss: #d93636;
+  --tie: #566273;
+  --warn: #b26a00;
+  --modifier: #7b4fe0;
+  --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 6%);
 }
 
 @media (prefers-contrast: more) {
