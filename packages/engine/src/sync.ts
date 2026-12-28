@@ -192,10 +192,3 @@ export function sourcesByDate(
 export function dayStatus(localDate: LocalDate, homeTz: string, now: DateTime<true>): DayStatus {
   return +toInstant(now) < +dayWindow(localDate, homeTz).end ? 'live' : 'finalizing';
 }
-
-/**
- * Score preview stub for /sync until P2.1 brings the real scoring: 1 step = 1 hundredth (0.01).
- */
-export function stubPointsHundredths(steps: number): number {
-  return steps;
-}

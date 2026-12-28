@@ -34,7 +34,7 @@ describe('HomeView', () => {
     expect(screen.getByRole('img', { name: '3,000 steps, 30 percent of 10,000' })).toBeTruthy();
     expect(screen.getByText('7,000 to 10K')).toBeTruthy();
     expect(screen.getAllByRole('listitem')).toHaveLength(6);
-    expect(screen.getByRole('listitem', { name: '7, Me (you), 3,000 steps, 30.00 points' }));
+    expect(screen.getByRole('listitem', { name: '7, Me (you), 3,000 steps, 25.00 points' }));
     fireEvent.click(screen.getByRole('button', { name: 'See all' }));
     expect(screen.getAllByRole('listitem')).toHaveLength(7);
   });

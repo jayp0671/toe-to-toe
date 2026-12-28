@@ -34,7 +34,6 @@ export {
   planSync,
   screenSync,
   sourcesByDate,
-  stubPointsHundredths,
   type DatedHour,
   type DatedSourceHour,
   type DayStatus,
@@ -72,3 +71,14 @@ export {
   type Ranked,
   type StepDay,
 } from './leaderboard.ts';
+export {
+  BONUS_STEPS,
+  MODIFIERS,
+  scoreDay,
+  scoreTotals,
+  STEP_CAP,
+  type DayScore,
+  type ModifierId,
+  type ScoreLineKind,
+  type ScoringInput,
+} from './scoring.ts';

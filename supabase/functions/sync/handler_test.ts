@@ -77,7 +77,7 @@ syncTest('good sync: 200 with the A5 body, rows written, last_used_at set', asyn
     ok: true,
     home_tz: 'America/New_York',
     ignored: { locked_days: 0, outside_window: 0, manual: 0 },
-    days: [{ date: '2027-01-10', steps: 2000, points: 20, status: 'finalizing' }],
+    days: [{ date: '2027-01-10', steps: 2000, points: 10, status: 'finalizing' }],
   });
 
   const hours = await db
@@ -118,7 +118,7 @@ syncTest('accepted syncs are logged in sync_log; 429 and 401 are not (P0.8)', as
 });
 
 syncTest(
-  'days list newest first with live and finalizing, points are steps x 0.01',
+  'days list newest first with live and finalizing, points are scored (§5.3)',
   async (user) => {
     const res = await post(
       user.key,
@@ -130,7 +130,7 @@ syncTest(
     assertEquals(res.status, 200);
     const body = (await res.json()) as { days: unknown[] };
     assertEquals(body.days, [
-      { date: '2027-01-11', steps: 10431, points: 104.31, status: 'live' },
+      { date: '2027-01-11', steps: 10431, points: 109.31, status: 'live' },
       { date: '2027-01-10', steps: 8547, points: 85.47, status: 'finalizing' },
     ]);
   },

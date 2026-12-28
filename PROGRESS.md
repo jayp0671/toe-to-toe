@@ -56,3 +56,11 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 4. P4 Push, modifiers, flags, social, e2e
 5. P5 Challenges and Journey
 6. Beta and launch (rest of PROMPTS.md)
+
+## Phase 2 (branch claude/p2-engine)
+
+- P2.1 done: `scoring.ts` (`scoreDay`, `scoreTotals`), scoring config schema; /sync and the
+  leaderboard use real scoring.
+- Ask Jay (current reading in brackets): 10K Jackpot when the commissioner changed the bonus
+  [always 10.00]; does Pure Steps drop flight points [yes]; half-hour zones, where an hour row
+  straddles 8 PM / 9 AM [the row's local start time decides].

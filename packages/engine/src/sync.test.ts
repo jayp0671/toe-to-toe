@@ -9,14 +9,7 @@ import {
   SyncBodySchema,
   type SyncBody,
 } from './schemas/sync.ts';
-import {
-  dayStatus,
-  mergeHours,
-  planSync,
-  screenSync,
-  sourcesByDate,
-  stubPointsHundredths,
-} from './sync.ts';
+import { dayStatus, mergeHours, planSync, screenSync, sourcesByDate } from './sync.ts';
 import { isLocked, toInstant } from './time.ts';
 
 const NY = 'America/New_York';
@@ -225,9 +218,5 @@ describe('helpers', () => {
     expect(dayStatus('2027-01-10', NY, NOW)).toBe('finalizing');
     expect(dayStatus('2027-01-10', NY, toInstant('2027-01-11T04:59:59Z'))).toBe('live');
     expect(dayStatus('2027-01-10', NY, toInstant('2027-01-11T05:00:00Z'))).toBe('finalizing');
-  });
-
-  it('stub points are steps x 1 hundredth', () => {
-    expect(stubPointsHundredths(10431)).toBe(10431);
   });
 });

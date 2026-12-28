@@ -14,6 +14,8 @@ import {
   dailyTotals,
   dayStatus,
   dayWindow,
+  DEFAULT_SCORING_CONFIG,
+  localDateOf,
   describeIssue,
   formatPoints,
   isLocked,
@@ -21,9 +23,9 @@ import {
   mergeHours,
   oversizedMetric,
   planSync,
+  scoreDay,
   screenSync,
   sourcesByDate,
-  stubPointsHundredths,
   SYNC_LIMITS,
   SyncBodySchema,
   toInstant,
@@ -132,6 +134,7 @@ export function createSyncHandler({
     let days: {
       localDate: LocalDate;
       steps: number;
+      points: number;
       flights: number;
       distance_m: number;
       sources: string[];
@@ -177,6 +180,16 @@ export function createSyncHandler({
         .filter((d) => wanted.has(d.localDate))
         .map((d) => ({
           ...d,
+          // Seasons and modifiers arrive with P2.4; until then every day uses the default values.
+          points: scoreDay({
+            homeTz,
+            hours: merged.filter(
+              (h) => localDateOf(toInstant(h.hourStartUtc), homeTz) === d.localDate,
+            ),
+            flights: d.flights,
+            config: DEFAULT_SCORING_CONFIG,
+            modifier: null,
+          }).totalHundredths,
           sources: sources.get(d.localDate) ?? [],
           status: dayStatus(d.localDate, homeTz, now),
         }));
@@ -226,7 +239,7 @@ export function createSyncHandler({
         .map((d) => ({
           date: d.localDate,
           steps: d.steps,
-          points: pointsOf(stubPointsHundredths(d.steps)),
+          points: pointsOf(d.points),
           status: d.status,
         })),
     };

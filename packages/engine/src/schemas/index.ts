@@ -13,3 +13,4 @@ export * from './profile.ts';
 export * from './crew.ts';
 export * from './push.ts';
 export * from './account.ts';
+export * from './scoring.ts';

@@ -1,5 +1,5 @@
 import type { DateTime } from 'luxon';
-import { stubPointsHundredths } from './sync.ts';
+import { scoreTotals } from './scoring.ts';
 import { localDateOf, type LocalDate } from './time.ts';
 
 /** Daily leaderboard (docs/PLAN.md §7.1): everyone ranked over their own local dates. */
@@ -50,7 +50,7 @@ export function rankLeaderboard<P extends Player>(
     return {
       ...player,
       steps: mine.reduce((sum, d) => sum + d.steps, 0),
-      points: mine.reduce((sum, d) => sum + stubPointsHundredths(d.steps), 0),
+      points: mine.reduce((sum, d) => sum + scoreTotals(d.steps, 0).totalHundredths, 0),
     };
   });
   totals.sort((a, b) => b.steps - a.steps || a.name.localeCompare(b.name));

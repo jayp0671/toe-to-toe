@@ -53,7 +53,8 @@ describe('rankLeaderboard', () => {
   it('sums days and points over a period, and lists players without data with zero', () => {
     const rows = [day('jay', '2027-01-01', 1000), day('jay', '2027-01-11', 2000)];
     const [first, second] = rankLeaderboard(players, rows, 'month', now);
-    expect(first).toMatchObject({ id: 'jay', steps: 3000, points: 3000 });
+    // Each synced day is scored: 10.00 - 10.00 and 20.00 - 10.00.
+    expect(first).toMatchObject({ id: 'jay', steps: 3000, points: 1000 });
     expect(second).toMatchObject({ rank: 2, steps: 0, points: 0 });
   });
 });
