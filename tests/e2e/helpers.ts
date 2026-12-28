@@ -1,5 +1,6 @@
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { execSync } from 'node:child_process';
+import { systemClock } from '../../packages/engine/src/clock.ts';
 
 const MAIL = 'http://127.0.0.1:54324/api/v1';
 
@@ -60,5 +61,22 @@ export async function newPlayer(page: Page, email: string, name: string): Promis
   await expect(page.getByRole('heading', { level: 1, name: 'Join your crew' })).toBeVisible();
   await finishOnboarding(username);
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+}
+
+/** What the Shortcut sends: one short walk that just ended. */
+export async function syncSteps(request: APIRequestContext, key: string): Promise<void> {
+  const at = (msAgo: number) => systemClock.now().minus(msAgo).toISO();
+  const res = await request.post('http://127.0.0.1:54321/functions/v1/sync', {
+    headers: { Authorization: `Bearer ${key}` },
+    data: {
+      v: 1,
+      kind: 'samples',
+      sent_at: at(0),
+      device_tz: 'America/Halifax',
+      shortcut_version: '1.0',
+      metrics: { steps: [{ s: at(2000), e: at(1000), n: 4231, src: 'iPhone' }] },
+    },
+  });
+  expect(res.status()).toBe(200);
 }

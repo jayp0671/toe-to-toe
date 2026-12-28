@@ -6,6 +6,7 @@ import { ComponentsScreen } from './screens/components-screen.tsx';
 import { CrewScreen } from './screens/crew-screen.tsx';
 import { JoinScreen } from './screens/join-screen.tsx';
 import { SyncSetupScreen } from './screens/sync-setup-screen.tsx';
+import { HomeScreen } from './screens/home-screen.tsx';
 import { PlaceholderScreen } from './screens/placeholder-screen.tsx';
 import { ProfileScreen } from './screens/profile-screen.tsx';
 
@@ -24,7 +25,7 @@ export function AppRoutes({ Gate = Open }: { Gate?: GateType }) {
           </Gate>
         }
       >
-        <Route index element={<PlaceholderScreen title="Home" />} />
+        <Route index element={<HomeScreen />} />
         <Route path="fantasy" element={<PlaceholderScreen title="Fantasy" />} />
         <Route path="challenges" element={<PlaceholderScreen title="Challenges" />} />
         <Route path="journey" element={<PlaceholderScreen title="Journey" />} />

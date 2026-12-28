@@ -1,23 +1,5 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
-import { systemClock } from '../../packages/engine/src/clock.ts';
-import { newEmail, signIn, standalone } from './helpers.ts';
-
-/** What the Shortcut sends: one short walk that just ended. */
-async function syncSteps(request: APIRequestContext, key: string): Promise<void> {
-  const at = (msAgo: number) => systemClock.now().minus(msAgo).toISO();
-  const res = await request.post('http://127.0.0.1:54321/functions/v1/sync', {
-    headers: { Authorization: `Bearer ${key}` },
-    data: {
-      v: 1,
-      kind: 'samples',
-      sent_at: at(0),
-      device_tz: 'America/Halifax',
-      shortcut_version: '1.0',
-      metrics: { steps: [{ s: at(2000), e: at(1000), n: 4231, src: 'iPhone' }] },
-    },
-  });
-  expect(res.status()).toBe(200);
-}
+import { expect, test } from '@playwright/test';
+import { newEmail, signIn, standalone, syncSteps } from './helpers.ts';
 
 test('welcome to done, resuming where it stopped', async ({ page, context, request }) => {
   await standalone(context);
@@ -51,7 +33,7 @@ test('welcome to done, resuming where it stopped', async ({ page, context, reque
   await page.getByRole('button', { name: 'I set it up' }).click();
   await expect(page.getByText('We counted 4,231 steps today.')).toBeVisible();
   await page.getByRole('button', { name: 'Yes' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 
   // Signed in and done after a reload; the profile was saved.
   await page.reload();
