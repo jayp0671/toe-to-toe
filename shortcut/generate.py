@@ -1,6 +1,7 @@
 """Writes the unsigned Shortcut described in BUILD.md. Contains no key or server address.
 
-Usage: python3 shortcut/generate.py OUTPUT.plist
+Usage: python3 shortcut/generate.py OUTPUT.plist [--steps-only]
+--steps-only is a smaller test build: no flights or distance, and it shows the response.
 """
 import pathlib
 import plistlib
@@ -82,6 +83,7 @@ def detail(out, prop):
 
 
 HAS_VALUE, NO_VALUE, IS = 100, 101, 4
+STEPS_ONLY = "--steps-only" in sys.argv
 
 # Settings. The first two Text actions are filled in by import questions.
 for name, default in (("Sync Key", ""), ("Server", ""), ("Version", None)):
@@ -89,16 +91,11 @@ for name, default in (("Sync Key", ""), ("Server", ""), ("Version", None)):
         default = pathlib.Path(__file__).with_name("VERSION").read_text().strip()
     setvar(name, add("gettext", name + " Text", WFTextActionText=default))
 
-now = add("date", "Now")
-yesterday = add("adjustdate", "Yesterday", WFDate=text(now), WFAdjustOperation="Subtract",
-                WFDuration={"Value": {"Unit": "days", "Magnitude": "1"},
-                            "WFSerializationType": "WFQuantityFieldValue"})
-setvar("Start", add("adjustdate", "Start Of Day", WFDate=text(yesterday),
-                    WFAdjustOperation="Get Start of Day"))
-
 # Manual "Health" samples are not filtered here: the server drops them.
 for kind, list_name in (("Steps", "Steps List"), ("Flights Climbed", "Flights List"),
                         ("Walking + Running Distance", "Distance List")):
+    if STEPS_ONLY and kind != "Steps":
+        continue
     samples = add("filter.health.quantity", kind + " Samples",
                   WFContentItemFilter={"Value": {
                       "WFActionParameterFilterPrefix": 1,
@@ -106,8 +103,9 @@ for kind, list_name in (("Steps", "Steps List"), ("Flights Climbed", "Flights Li
                       "WFActionParameterFilterTemplates": [
                           {"Property": "Type", "Operator": 4, "Removable": False,
                            "Values": {"Enumeration": kind}},
-                          {"Property": "Start Date", "Operator": 2, "Removable": True,
-                           "Values": {"Date": att(var("Start"))}},
+                          # "is in the last 2 days" (unit 16 = days)
+                          {"Property": "Start Date", "Operator": 1001, "Removable": True,
+                           "Values": {"Number": "2", "Unit": 16}},
                       ]}, "WFSerializationType": "WFContentPredicateTableTemplate"},
                   WFContentItemSortProperty="Start Date",
                   WFContentItemSortOrder="Oldest First")
@@ -141,6 +139,8 @@ for kind, list_name in (("Steps", "Steps List"), ("Flights Climbed", "Flights Li
 setvar("Metrics", add("dictionary", "Empty"))
 for key, list_name in (("steps", "Steps List"), ("flights", "Flights List"),
                        ("distance_m", "Distance List")):
+    if STEPS_ONLY and key != "steps":
+        continue
     group = if_(var(list_name), HAS_VALUE)
     setvar("Metrics", add("setvalueforkey", "With " + key, WFDictionary=att(var("Metrics")),
                           WFDictionaryKey=key, WFDictionaryValue=text(var(list_name))))
@@ -162,6 +162,9 @@ response = add("downloadurl", "Response", WFURL=text(url), WFHTTPMethod="POST", 
                WFHTTPBodyType="File", WFRequestVariable=att(body))
 auth = acts[-1]["WFWorkflowActionParameters"]["WFHTTPHeaders"]
 auth["Value"]["WFDictionaryFieldValueItems"][0]["WFValue"] = text("Bearer ", var("Sync Key"))
+
+if STEPS_ONLY:
+    add("previewdocument", WFInput=att(response))
 
 home = add("getvalueforkey", "Home Zone", WFInput=att(response), WFDictionaryKey="home_tz")
 failed = if_(home, NO_VALUE)
