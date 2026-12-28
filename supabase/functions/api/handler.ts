@@ -7,12 +7,14 @@
  *   POST /api/crew/preview     {invite_code}: crew name and size, before joining.
  *   POST /api/crew/join        {invite_code}
  *   POST /api/crew/leave       {crew_id}
+ *   POST /api/push/subscribe   {subscription}: save this device's Web Push subscription.
  */
 import {
   createCrewSchema,
   inviteCodeSchema,
   leaveCrewSchema,
 } from '../../../packages/engine/src/schemas/crew.ts';
+import { pushSubscribeSchema } from '../../../packages/engine/src/schemas/push.ts';
 import type { z } from 'zod';
 import type { Db } from '../_shared/db.ts';
 import {
@@ -37,6 +39,7 @@ const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/crew/preview': { POST: previewCrew },
   '/crew/join': { POST: joinCrew },
   '/crew/leave': { POST: leaveCrew },
+  '/push/subscribe': { POST: subscribePush },
 };
 
 /** The route part of the path: /functions/v1/api/sync-key/rotate and /api/sync-key/rotate both give /sync-key/rotate. */
@@ -184,4 +187,20 @@ async function leaveCrew({ db, userId, req }: Ctx): Promise<Response> {
   return data === 'last_member'
     ? fail(409, 'last_member', 'You are the only member, so you cannot leave.')
     : fail(404, 'not_member', 'You are not in that crew.');
+}
+
+async function subscribePush({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, pushSubscribeSchema);
+  if (!input) return badRequest();
+  const { endpoint, keys } = input.subscription;
+  // Keyed by device: a phone that changes account moves to the new one.
+  const { error } = await db
+    .from('push_subscriptions')
+    .upsert({ endpoint, keys, user_id: userId }, { onConflict: 'endpoint' });
+  if (error) {
+    if (error.code === '23503')
+      return fail(409, 'no_profile', 'Finish setting up your profile first.');
+    throw new Error(error.message);
+  }
+  return json(200, { ok: true });
 }

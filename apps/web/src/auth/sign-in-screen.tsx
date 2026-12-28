@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../components/button.tsx';
 import { Field } from '../components/field.tsx';
 import { cleanOtpCode } from '../debug/debug-format.ts';
+import { Frame } from '../onboarding/frame.tsx';
 import type { Client } from '../lib/supabase.ts';
 
 const RESEND_SECONDS = 30;
@@ -51,9 +52,8 @@ export function SignInScreen({ client }: { client: Client }) {
   };
 
   return (
-    <main className="pt-safe px-safe mx-auto max-w-[480px]">
-      <form onSubmit={submit} className="flex flex-col gap-3 p-4">
-        <h1 className="text-title">{sentTo ? 'Enter your code' : 'Sign in'}</h1>
+    <Frame step={3} title={sentTo ? 'Enter your code' : 'Sign in'}>
+      <form onSubmit={submit} className="flex flex-col gap-3">
         {sentTo ? (
           <>
             <p className="text-text-2">We sent a 6-digit code to {sentTo}.</p>
@@ -111,6 +111,6 @@ export function SignInScreen({ client }: { client: Client }) {
           </>
         )}
       </form>
-    </main>
+    </Frame>
   );
 }

@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { execSync } from 'node:child_process';
 
 const MAIL = 'http://127.0.0.1:54324/api/v1';
 
@@ -29,12 +30,35 @@ export async function signIn(page: Page, email: string): Promise<void> {
 export const newEmail = (tag: string) => `e2e-${tag}-${randomId()}@toe-to-toe.test`;
 const randomId = () => Math.random().toString(36).slice(2, 8);
 
-/** A signed-in player with a finished profile, on the Home tab. */
+/** Behave like the app opened from the Home Screen. */
+export const standalone = (context: BrowserContext) =>
+  context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+
+/** Skips onboarding for tests that are about something else. */
+async function finishOnboarding(username: string): Promise<void> {
+  const status = execSync('pnpm exec supabase status -o env', { encoding: 'utf8' });
+  const read = (name: string) => new RegExp(`^${name}="?([^"\\n]*)`, 'm').exec(status)?.[1] ?? '';
+  const key = read('SERVICE_ROLE_KEY');
+  const res = await fetch(`${read('API_URL')}/rest/v1/users?username=eq.${username}`, {
+    method: 'PATCH',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ onboarding_step: 'done' }),
+  });
+  expect(res.ok).toBe(true);
+}
+
+/** A signed-in player with a finished profile and onboarding, on the Home tab. */
 export async function newPlayer(page: Page, email: string, name: string): Promise<void> {
+  await standalone(page.context());
   await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).click();
   await signIn(page, email);
+  const username = `e_${randomId()}`;
   await page.getByLabel('Name', { exact: true }).fill(name);
-  await page.getByLabel('Username').fill(`e_${randomId()}`);
+  await page.getByLabel('Username').fill(username);
   await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Join your crew' })).toBeVisible();
+  await finishOnboarding(username);
+  await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 }

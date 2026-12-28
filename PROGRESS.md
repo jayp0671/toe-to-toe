@@ -19,6 +19,9 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
   Added jsdom (needed by Testing Library).
 - P1.2 done: email-code sign-in, profile, avatar, home zone, E2E.
 - P1.3 done: crews (create/preview/join/leave, commissioner transfer), Crew screen.
+- P1.4 done: onboarding (saved in users.onboarding_step), push subscription storage, sync setup.
+  Jay to add GitHub staging variables `VAPID_PUBLIC_KEY` and `SHORTCUT_URL`.
+  Existing staging testers will see onboarding from the crew step once.
 - Choices to confirm with Jay: username 3-20 of a-z 0-9 _; photo avatars have public (unguessable)
   URLs; a member who left can rejoin (tenure restarts); "removed" can't; the only member can't leave.
 - E2E in cloud containers: `E2E_BROWSER=chromium` (no WebKit). If local functions fail with

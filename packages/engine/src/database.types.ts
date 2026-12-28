@@ -163,6 +163,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "created_at": string,"endpoint": string,"keys": NonNullable<Json>,"prefs": NonNullable<Json>,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"endpoint": string,"keys": NonNullable<Json>,"prefs"?: NonNullable<Json>,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"endpoint"?: string,"keys"?: NonNullable<Json>,"prefs"?: NonNullable<Json>,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"source_hours": {
                   Row: {
                     "distance_m": number,"flights": number,"hour_start_utc": string,"source_name": string,"steps": number,"user_id": string
@@ -225,14 +245,14 @@ isOneToOne: false
                   ]
                 },"users": {
                   Row: {
-                    "avatar_url": string | null,"created_at": string,"default_tz": string,"dev_note": string | null,"display_name": string,"email": string,"id": string,"username": string
+                    "avatar_url": string | null,"created_at": string,"default_tz": string,"dev_note": string | null,"display_name": string,"email": string,"id": string,"onboarding_step": string,"username": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"created_at"?: string,"default_tz": string,"dev_note"?: string | null,"display_name": string,"email": string,"id": string,"username": string
+                    "avatar_url"?: string | null,"created_at"?: string,"default_tz": string,"dev_note"?: string | null,"display_name": string,"email": string,"id": string,"onboarding_step"?: string,"username": string
                   }
                   Update: {
-                    "avatar_url"?: string | null,"created_at"?: string,"default_tz"?: string,"dev_note"?: string | null,"display_name"?: string,"email"?: string,"id"?: string,"username"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"default_tz"?: string,"dev_note"?: string | null,"display_name"?: string,"email"?: string,"id"?: string,"onboarding_step"?: string,"username"?: string
                   }
                   Relationships: [
                     

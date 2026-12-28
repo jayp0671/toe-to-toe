@@ -6,6 +6,9 @@ import { EmptyState } from '../components/empty-state.tsx';
 import { Skeleton } from '../components/skeleton.tsx';
 import { supabase, type Client } from '../lib/supabase.ts';
 import { ProfileForm } from '../profile/profile-form.tsx';
+import { Frame } from '../onboarding/frame.tsx';
+import { Onboarding, type OnboardingStep } from '../onboarding/onboarding.tsx';
+import { PreSignIn } from '../onboarding/pre-sign-in.tsx';
 import { SignInScreen } from './sign-in-screen.tsx';
 
 export interface Profile {
@@ -14,6 +17,7 @@ export interface Profile {
   username: string;
   avatar_url: string | null;
   default_tz: string;
+  onboarding_step: string;
 }
 
 interface Me {
@@ -44,11 +48,16 @@ function SignedOutGate({ client, children }: { client: Client; children: ReactNo
   }, [client]);
 
   if (session === undefined) return <Skeleton />;
-  if (!session) return <SignInScreen client={client} />;
   return (
-    <ProfileGate client={client} id={session.user.id} email={session.user.email ?? ''}>
-      {children}
-    </ProfileGate>
+    <PreSignIn signedIn={session !== null}>
+      {session ? (
+        <ProfileGate client={client} id={session.user.id} email={session.user.email ?? ''}>
+          {children}
+        </ProfileGate>
+      ) : (
+        <SignInScreen client={client} />
+      )}
+    </PreSignIn>
   );
 }
 
@@ -65,7 +74,7 @@ function ProfileGate({ client, id, email, children }: GateProps) {
     queryFn: async () => {
       const { data, error } = await client
         .from('users')
-        .select('id, display_name, username, avatar_url, default_tz')
+        .select('id, display_name, username, avatar_url, default_tz, onboarding_step')
         .eq('id', id)
         .maybeSingle();
       if (error) throw new Error(error.message);
@@ -85,13 +94,29 @@ function ProfileGate({ client, id, email, children }: GateProps) {
   }
   if (!query.data) {
     return (
-      <main className="pt-safe px-safe mx-auto flex max-w-[480px] flex-col gap-3 p-4">
-        <h1 className="text-title">Set up your profile</h1>
+      <Frame step={4} title="Set up your profile">
         <ProfileForm client={client} id={id} email={email} onSaved={() => query.refetch()} />
         <Button variant="secondary" onClick={() => void client.auth.signOut()}>
           Sign out
         </Button>
-      </main>
+      </Frame>
+    );
+  }
+  const step = query.data.onboarding_step as OnboardingStep;
+  if (step !== 'done') {
+    return (
+      <Onboarding
+        client={client}
+        userId={id}
+        step={step}
+        goTo={async (next) => {
+          const { error } = await client
+            .from('users')
+            .update({ onboarding_step: next })
+            .eq('id', id);
+          if (!error) await query.refetch();
+        }}
+      />
     );
   }
   return (

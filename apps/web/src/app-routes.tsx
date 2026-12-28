@@ -5,6 +5,7 @@ import { DebugPage } from './debug/DebugPage.tsx';
 import { ComponentsScreen } from './screens/components-screen.tsx';
 import { CrewScreen } from './screens/crew-screen.tsx';
 import { JoinScreen } from './screens/join-screen.tsx';
+import { SyncSetupScreen } from './screens/sync-setup-screen.tsx';
 import { PlaceholderScreen } from './screens/placeholder-screen.tsx';
 import { ProfileScreen } from './screens/profile-screen.tsx';
 
@@ -28,6 +29,7 @@ export function AppRoutes({ Gate = Open }: { Gate?: GateType }) {
         <Route path="challenges" element={<PlaceholderScreen title="Challenges" />} />
         <Route path="journey" element={<PlaceholderScreen title="Journey" />} />
         <Route path="crew" element={<CrewScreen />} />
+        <Route path="sync-setup" element={<SyncSetupScreen />} />
         <Route path="join/:code" element={<JoinScreen />} />
         <Route path="profile" element={<ProfileScreen />} />
       </Route>

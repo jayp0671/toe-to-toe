@@ -87,6 +87,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
+          VITE_SHORTCUT_URL: ${{ vars.SHORTCUT_URL }}
         run: pnpm build
 
       # Deploying to a non-production branch name gives the stable preview alias
