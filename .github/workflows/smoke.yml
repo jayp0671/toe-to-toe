@@ -1,0 +1,45 @@
+# Smoke tests against staging and production every 3 hours (docs/PLAN.md Appendix A4). This also
+# keeps the free Supabase projects from pausing. A failed run emails the repo owner.
+name: smoke
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { environment: staging, target: staging, host_prefix: 'staging.' }
+          - { environment: production, target: prod, host_prefix: '' }
+    environment: ${{ matrix.environment }}
+    env:
+      SMOKE_SYNC_KEY: ${{ secrets.SMOKE_SYNC_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Smoke
+        env:
+          TARGET: ${{ matrix.target }}
+          APP_URL: https://${{ matrix.host_prefix }}${{ vars.CLOUDFLARE_PAGES_PROJECT }}.pages.dev
+          API_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+        run: |
+          if [ -z "$SMOKE_SYNC_KEY" ]; then
+            echo "::notice title=Smoke skipped::SMOKE_SYNC_KEY is not set."; exit 0
+          fi
+          prefix=${TARGET^^}
+          env "${prefix}_APP_URL=$APP_URL" "${prefix}_SUPABASE_URL=$API_URL" \
+            "${prefix}_SMOKE_SYNC_KEY=$SMOKE_SYNC_KEY" pnpm smoke --env "$TARGET"

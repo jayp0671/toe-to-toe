@@ -460,6 +460,8 @@
   // /api checks the signed-in user's JWT itself too, but keeps the gateway check on.
   "functions": {
     "sync": { "verify_jwt": false },
+    // Only reports ok and the version; the smoke test calls it without a token.
+    "health": { "verify_jwt": false },
   },
 
   "edge_runtime": {

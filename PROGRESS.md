@@ -22,6 +22,15 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - P1.4 done: onboarding (saved in users.onboarding_step), push subscription storage, sync setup.
   Jay to add GitHub staging variables `VAPID_PUBLIC_KEY` and `SHORTCUT_URL`.
   Existing staging testers will see onboarding from the crew step once.
+- P1.5 done: Home, live leaderboard. P1.6 done: settings, delete account, /privacy.
+- P1.7 code done (smoke, deploy/smoke/backup workflows, restore drill). Jay: follow
+  `docs/PRODUCTION.md`, then checkpoint P1.7. Not yet covered by smoke: jobs-tick, push dry run,
+  DB size, invariants (arrive with P2/P4). No check yet that prod has the fake clock off.
+  CI now runs the real e2e on WebKit; not tried yet (cloud containers only have Chromium).
+- Checkpoints P1.1–P1.6 still need the on-iPhone parts.
+- P2 note: deleting an account removes the users row, so game tables must not cascade from it.
+- More choices to confirm: week starts Monday; equal steps share a rank; deleting the only member
+  of a crew removes that crew.
 - Choices to confirm with Jay: username 3-20 of a-z 0-9 _; photo avatars have public (unguessable)
   URLs; a member who left can rejoin (tenure restarts); "removed" can't; the only member can't leave.
 - E2E in cloud containers: `E2E_BROWSER=chromium` (no WebKit). If local functions fail with

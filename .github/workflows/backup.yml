@@ -1,0 +1,57 @@
+# Nightly encrypted backup of production data (docs/PLAN.md Appendix A4). The schema lives in
+# supabase/migrations, so only data is dumped. Restore with `pnpm restore-drill`.
+name: backup
+
+on:
+  schedule:
+    # 3:30 AM Eastern: 07:30 UTC in summer, 08:30 UTC in winter. The first step picks one.
+    - cron: '30 7 * * *'
+    - cron: '30 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - name: Skip the cron for the other half of the year
+        id: when
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          want='30 8 * * *'
+          if [ "$(TZ=America/New_York date +%z)" = -0400 ]; then want='30 7 * * *'; fi
+          run=true
+          if [ -n "$SCHEDULE" ] && [ "$SCHEDULE" != "$want" ]; then run=false; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: supabase/setup-cli@v3
+        if: steps.when.outputs.run == 'true'
+        with:
+          version: 3.4.0
+      - name: Dump, encrypt and push
+        if: steps.when.outputs.run == 'true'
+        env:
+          DB_URL: ${{ secrets.PROD_DB_URL }}
+          AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+          BACKUPS_TOKEN: ${{ secrets.BACKUPS_REPO_TOKEN }}
+          REPO: ${{ github.repository_owner }}/toe-to-toe-backups
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$AGE_PUBLIC_KEY" ] || [ -z "$BACKUPS_TOKEN" ]; then
+            echo "::notice title=Backup skipped::Set up the backup secrets (docs/PRODUCTION.md)."; exit 0
+          fi
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq age
+          name="t2t-prod-$(TZ=America/New_York date +%F).sql.age"
+          supabase db dump --db-url "$DB_URL" --data-only --use-copy -x storage.buckets -f "$RUNNER_TEMP/data.sql"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$BACKUPS_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" clone --depth 1 "https://github.com/$REPO" backups
+          age -r "$AGE_PUBLIC_KEY" -o "backups/$name" "$RUNNER_TEMP/data.sql"
+          rm "$RUNNER_TEMP/data.sql"
+          cd backups
+          git add "$name"
+          git -c user.name=backup -c user.email=backup@users.noreply.github.com commit -qm "backup: $name"
+          git -c http.extraheader="$auth" push -q
