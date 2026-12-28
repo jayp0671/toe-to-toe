@@ -11,6 +11,7 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - Not confirmed: Phase 0 exit (7-day sync report from 4 real testers, PLAN §16),
   Shortcut built on a phone.
 - Next: Jay does `docs/STAGING.md`, builds the Shortcut, runs the 7-day test. Then P1.1.
+- Jay (2026-12-28): each new phase (P1 onward) runs in its own new session, not the main chat.
 
 ## Facts
 
