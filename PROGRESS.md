@@ -67,3 +67,6 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - P2.2 done: `crew-game.ts`, `standings.ts`, `random.ts`.
 - Ask Jay (P2.2): streak counts head-to-head only? [yes]; a forfeit adds nothing to PA [yes]; a
   game between two Inactive players has no result [yes].
+- P2.3 done: `scheduler.ts` (added fast-check, named by the plan).
+- Ask Jay (P2.3): a 5-player crew with exactly 7 regular days left (start 11 days before month
+  end) can't avoid back-to-back byes, so no short season there; it starts on the 1st [current].
