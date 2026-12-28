@@ -1,0 +1,28 @@
+# Progress
+
+Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROMPTS.md`.
+
+## Where we are (2026-12-28)
+
+- Done in code: Phase 0 (P0.1–P0.8): scaffold, clock, sync schema + RLS, de-dup engine, `/sync`,
+  Shortcut guide, `/debug` page, staging deploy workflow, sync report.
+- Not confirmed: Phase 0 exit (7-day sync report from 4 real testers, PLAN §16), staging secrets
+  set up (`docs/STAGING.md`), Shortcut built on a phone.
+- Next: P1.1 (app shell), after Jay's OK.
+
+## Facts
+
+- The app is a web app (PWA) + Apple Shortcut, not native Swift (PLAN §10). The Swift skills in
+  `.claude/skills` only matter for the optional native upgrade ($99/yr).
+- Cloud sessions are Linux: no iOS builds.
+- Superpowers is vendored as plain skills, without its session-start hook.
+- PLAN §16 dates have slipped; per the plan, the first season then moves to February.
+
+## Milestones left
+
+1. P1 Foundation: shell, auth, crews, onboarding, home, settings, production pipeline
+2. P2 Fantasy engine: scoring, standings, scheduler, locks, simulator, UI
+3. P3 Playoffs and history
+4. P4 Push, modifiers, flags, social, e2e
+5. P5 Challenges and Journey
+6. Beta and launch (rest of PROMPTS.md)
