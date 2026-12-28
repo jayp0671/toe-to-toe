@@ -101,10 +101,11 @@ for kind, list_name in (("Steps", "Steps List"), ("Flights Climbed", "Flights Li
                       "WFActionParameterFilterPrefix": 1,
                       "WFContentPredicateBoundedDate": False,
                       "WFActionParameterFilterTemplates": [
-                          {"Property": "Type", "Operator": 4, "Removable": False,
-                           "Values": {"Enumeration": kind}},
+                          {"Property": "Type", "Operator": 4, "Removable": False, "Bounded": True,
+                           "Values": {"Enumeration": {
+                               "Value": kind, "WFSerializationType": "WFStringSubstitutableState"}}},
                           # "is in the last 2 days" (unit 16 = days)
-                          {"Property": "Start Date", "Operator": 1001, "Removable": True,
+                          {"Property": "Start Date", "Operator": 1001, "Removable": True, "Bounded": True,
                            "Values": {"Number": "2", "Unit": 16}},
                       ]}, "WFSerializationType": "WFContentPredicateTableTemplate"},
                   WFContentItemSortProperty="Start Date",
@@ -148,7 +149,7 @@ for key, list_name in (("steps", "Steps List"), ("flights", "Flights List"),
 
 sent_at = iso("Sent At", add("date", "Send Time"))
 zone = add("format.date", "Device TZ", WFDate=text(add("date", "Zone Time")),
-           WFDateFormatStyle="Custom", WFDateFormat="VV")
+           WFDateFormatStyle="Custom", WFDateFormat="Custom", WFDateFormatString="VV")
 header = add("dictionary", "Header", WFItems=dictionary("Header", [
     ("v", 3, "1"), ("kind", 0, "samples"), ("sent_at", 0, sent_at),
     ("device_tz", 0, zone), ("shortcut_version", 0, var("Version"))]))
@@ -159,12 +160,14 @@ url = add("gettext", "Sync URL", WFTextActionText=text(var("Server"), "/function
 response = add("downloadurl", "Response", WFURL=text(url), WFHTTPMethod="POST", ShowHeaders=True,
                WFHTTPHeaders=dictionary("Headers", [
                    ("Authorization", 0, "PLACEHOLDER"), ("Content-Type", 0, "application/json")]),
-               WFHTTPBodyType="File", WFRequestVariable=att(body))
+               WFHTTPBodyType="File", WFRequestVariable=att(body),
+               WFFormValues={"Value": {"WFDictionaryFieldValueItems": []},
+                             "WFSerializationType": "WFDictionaryFieldValue"})
 auth = acts[-1]["WFWorkflowActionParameters"]["WFHTTPHeaders"]
 auth["Value"]["WFDictionaryFieldValueItems"][0]["WFValue"] = text("Bearer ", var("Sync Key"))
 
-if STEPS_ONLY:
-    add("previewdocument", WFInput=att(response))
+# Show the server's reply while testing. Delete this action before sharing.
+add("previewdocument", WFInput=att(response))
 
 home = add("getvalueforkey", "Home Zone", WFInput=att(response), WFDictionaryKey="home_tz")
 failed = if_(home, NO_VALUE)
