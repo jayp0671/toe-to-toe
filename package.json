@@ -18,7 +18,7 @@
     "test:db": "supabase test db",
     "test:functions": "deno test --allow-all --config supabase/functions/deno.json supabase/functions",
     "sim": "node scripts/not-implemented.mjs sim",
-    "e2e": "node scripts/not-implemented.mjs e2e",
+    "e2e": "playwright test",
     "smoke": "node scripts/not-implemented.mjs smoke",
     "sync-report": "tsx scripts/sync-report.ts",
     "restore-drill": "node scripts/not-implemented.mjs restore-drill",
@@ -29,6 +29,7 @@
     "gen:icons": "node scripts/gen-icons.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/node": "26.6.11",
     "eslint": "10.15.0",
     "eslint-plugin-react-hooks": "7.1.1",

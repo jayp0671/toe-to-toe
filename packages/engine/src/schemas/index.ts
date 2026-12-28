@@ -9,3 +9,4 @@ export {
   SyncBodySchema,
   type SyncBody,
 } from './sync.ts';
+export * from './profile.ts';
