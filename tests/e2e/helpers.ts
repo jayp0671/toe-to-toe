@@ -28,3 +28,13 @@ export async function signIn(page: Page, email: string): Promise<void> {
 
 export const newEmail = (tag: string) => `e2e-${tag}-${randomId()}@toe-to-toe.test`;
 const randomId = () => Math.random().toString(36).slice(2, 8);
+
+/** A signed-in player with a finished profile, on the Home tab. */
+export async function newPlayer(page: Page, email: string, name: string): Promise<void> {
+  await page.goto('/');
+  await signIn(page, email);
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('Username').fill(`e_${randomId()}`);
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+}

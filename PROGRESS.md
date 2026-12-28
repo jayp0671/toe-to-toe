@@ -17,6 +17,13 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - Jay asked (2026-12-28) to build Phase 1 while the phone test runs.
 - P1.1 done: tokens, shell, tabs, components, `/dev/components`, PWA, `pnpm gen:icons`.
   Added jsdom (needed by Testing Library).
+- P1.2 done: email-code sign-in, profile, avatar, home zone, E2E.
+- P1.3 done: crews (create/preview/join/leave, commissioner transfer), Crew screen.
+- Choices to confirm with Jay: username 3-20 of a-z 0-9 _; photo avatars have public (unguessable)
+  URLs; a member who left can rejoin (tenure restarts); "removed" can't; the only member can't leave.
+- E2E in cloud containers: `E2E_BROWSER=chromium` (no WebKit). If local functions fail with
+  `UnknownIssuer`, copy the host Deno npm cache (plus each package's registry.json) into the
+  edge runtime container at `/root/.cache/deno/npm` and restart it.
 
 ## Facts
 

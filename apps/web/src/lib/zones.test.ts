@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { searchZones, zoneLabel, zoneList } from './zones.ts';
+import { browserZone, searchZones, zoneLabel, zoneList } from './zones.ts';
 
 describe('zones', () => {
   it('names zones in a friendly way', () => {
@@ -11,6 +11,11 @@ describe('zones', () => {
     const zones = zoneList('America/New_York');
     expect(searchZones(zones, 'eastern new').map((z) => z.zone)).toContain('America/New_York');
     expect(searchZones(zones, 'vancouver').map((z) => z.zone)).toEqual(['America/Vancouver']);
+  });
+
+  it('preselects a zone that can be saved', () => {
+    expect(browserZone('America/Halifax')).toBe('America/Halifax');
+    expect(browserZone('UTC')).toBe('America/New_York');
   });
 
   it('keeps the current zone even if the browser does not list it', () => {

@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"crew_members": {
                   Row: {
-                    "crew_id": string,"joined_at": string,"role": string,"status": string,"user_id": string
+                    "color": number,"crew_id": string,"joined_at": string,"role": string,"status": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "crew_id": string,"joined_at"?: string,"role"?: string,"status"?: string,"user_id": string
+                    "color"?: number,"crew_id": string,"joined_at"?: string,"role"?: string,"status"?: string,"user_id": string
                   }
                   Update: {
-                    "crew_id"?: string,"joined_at"?: string,"role"?: string,"status"?: string,"user_id"?: string
+                    "color"?: number,"crew_id"?: string,"joined_at"?: string,"role"?: string,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -245,6 +245,22 @@ isOneToOne: false
           Functions: {
             "app_now":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"crew_create":
+{ Args: { "p_invite_code": string,"p_name": string,"p_user_id": string }; Returns: string
+                           },
+"crew_join":
+{ Args: { "p_invite_code": string,"p_user_id": string }; Returns: {
+              "crew_id": string,"result": string
+            }[]
+                           },
+"crew_last_synced":
+{ Args: { "p_crew_id": string }; Returns: {
+              "last_sync_at": string,"user_id": string
+            }[]
+                           },
+"crew_leave":
+{ Args: { "p_crew_id": string,"p_user_id": string }; Returns: string
                            },
 "my_sync_status":
 { Args: Record<PropertyKey, never>; Returns: {

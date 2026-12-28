@@ -20,7 +20,7 @@ select columns_are('public', 'crews',
   array['id', 'name', 'invite_code', 'commissioner_id', 'crew_tz'],
   'crews has the §13 fields');
 select columns_are('public', 'crew_members',
-  array['crew_id', 'user_id', 'role', 'joined_at', 'status'],
+  array['crew_id', 'user_id', 'role', 'joined_at', 'status', 'color'],
   'crew_members has the §13 fields');
 select columns_are('public', 'sync_keys',
   array['user_id', 'key_hash', 'created_at', 'last_used_at'],

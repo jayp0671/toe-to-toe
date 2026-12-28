@@ -3,6 +3,8 @@ import { Route, Routes } from 'react-router';
 import { AppLayout } from './components/app-layout.tsx';
 import { DebugPage } from './debug/DebugPage.tsx';
 import { ComponentsScreen } from './screens/components-screen.tsx';
+import { CrewScreen } from './screens/crew-screen.tsx';
+import { JoinScreen } from './screens/join-screen.tsx';
 import { PlaceholderScreen } from './screens/placeholder-screen.tsx';
 import { ProfileScreen } from './screens/profile-screen.tsx';
 
@@ -25,7 +27,8 @@ export function AppRoutes({ Gate = Open }: { Gate?: GateType }) {
         <Route path="fantasy" element={<PlaceholderScreen title="Fantasy" />} />
         <Route path="challenges" element={<PlaceholderScreen title="Challenges" />} />
         <Route path="journey" element={<PlaceholderScreen title="Journey" />} />
-        <Route path="crew" element={<PlaceholderScreen title="Crew" />} />
+        <Route path="crew" element={<CrewScreen />} />
+        <Route path="join/:code" element={<JoinScreen />} />
         <Route path="profile" element={<ProfileScreen />} />
       </Route>
       <Route element={<AppLayout />}>

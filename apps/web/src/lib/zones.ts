@@ -30,4 +30,7 @@ export function searchZones(zones: Zone[], query: string): Zone[] {
   });
 }
 
-export const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+/** The browser's zone; Eastern when it reports none we can store (such as "UTC"). */
+export function browserZone(zone = Intl.DateTimeFormat().resolvedOptions().timeZone): string {
+  return zone?.includes('/') ? zone : 'America/New_York';
+}

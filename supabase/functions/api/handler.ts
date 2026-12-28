@@ -3,18 +3,40 @@
  *
  *   POST /api/sync-key/rotate  Issue a new sync key. The old one stops working.
  *                              Returns the plaintext key once; only its SHA-256 is stored (A9).
+ *   POST /api/crew/create      {name}: new crew, caller is commissioner.
+ *   POST /api/crew/preview     {invite_code}: crew name and size, before joining.
+ *   POST /api/crew/join        {invite_code}
+ *   POST /api/crew/leave       {crew_id}
  */
+import {
+  createCrewSchema,
+  inviteCodeSchema,
+  leaveCrewSchema,
+} from '../../../packages/engine/src/schemas/crew.ts';
+import type { z } from 'zod';
 import type { Db } from '../_shared/db.ts';
-import { CORS_HEADERS, bearerToken, fail, json, sha256Hex, withCors } from '../_shared/http.ts';
+import {
+  CORS_HEADERS,
+  bearerToken,
+  fail,
+  json,
+  readTextLimited,
+  sha256Hex,
+  withCors,
+} from '../_shared/http.ts';
 
 export interface ApiDeps {
   db: Db;
 }
 
-type Route = (ctx: { db: Db; userId: string }) => Promise<Response>;
+type Route = (ctx: { db: Db; userId: string; req: Request }) => Promise<Response>;
 
 const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/sync-key/rotate': { POST: rotateSyncKey },
+  '/crew/create': { POST: createCrew },
+  '/crew/preview': { POST: previewCrew },
+  '/crew/join': { POST: joinCrew },
+  '/crew/leave': { POST: leaveCrew },
 };
 
 /** The route part of the path: /functions/v1/api/sync-key/rotate and /api/sync-key/rotate both give /sync-key/rotate. */
@@ -37,7 +59,7 @@ export function createApiHandler({ db }: ApiDeps): (req: Request) => Promise<Res
     const { data, error } = await db.auth.getUser(token);
     if (error || !data.user) return fail(401, 'unauthorized', 'Sign in first.');
 
-    return route({ db, userId: data.user.id });
+    return route({ db, userId: data.user.id, req });
   };
   return async (req) => {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -67,4 +89,99 @@ async function rotateSyncKey({ db, userId }: { db: Db; userId: string }): Promis
     throw new Error(error.message);
   }
   return json(200, { ok: true, key });
+}
+
+/** The request body checked against a shared schema, or undefined. */
+async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T | undefined> {
+  const text = await readTextLimited(req, 2048);
+  if (text === undefined) return undefined;
+  try {
+    return schema.parse(JSON.parse(text));
+  } catch {
+    return undefined;
+  }
+}
+
+const badRequest = () => fail(400, 'bad_request', 'Check what you entered.');
+
+const JOIN_ERRORS: Record<string, [number, string]> = {
+  bad_code: [404, 'That invite code does not match a crew.'],
+  already_member: [409, 'You are already in this crew.'],
+  full: [409, 'This crew is full (12 members).'],
+  removed: [403, 'You were removed from this crew.'],
+};
+
+/** 8 characters without 0/O or 1/I, so a code can be read aloud. */
+function newInviteCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return [...crypto.getRandomValues(new Uint8Array(8))].map((b) => alphabet[b % 32]).join('');
+}
+
+interface Ctx {
+  db: Db;
+  userId: string;
+  req: Request;
+}
+
+async function createCrew({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, createCrewSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('crew_create', {
+    p_user_id: userId,
+    p_name: input.name,
+    p_invite_code: newInviteCode(),
+  });
+  if (error) {
+    if (error.code === '23503')
+      return fail(409, 'no_profile', 'Finish setting up your profile first.');
+    throw new Error(error.message);
+  }
+  return json(200, { ok: true, crew_id: data });
+}
+
+async function previewCrew({ db, req }: Ctx): Promise<Response> {
+  const input = await body(req, inviteCodeSchema);
+  if (!input) return badRequest();
+  const crew = await db
+    .from('crews')
+    .select('name, crew_members(status)')
+    .eq('invite_code', input.invite_code)
+    .maybeSingle();
+  if (crew.error) throw new Error(crew.error.message);
+  if (!crew.data) return fail(404, 'bad_code', 'That invite code does not match a crew.');
+  const members = crew.data.crew_members.filter((m) => m.status === 'active').length;
+  return json(200, { ok: true, name: crew.data.name, members });
+}
+
+async function joinCrew({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, inviteCodeSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('crew_join', {
+    p_user_id: userId,
+    p_invite_code: input.invite_code,
+  });
+  if (error) {
+    if (error.code === '23503')
+      return fail(409, 'no_profile', 'Finish setting up your profile first.');
+    throw new Error(error.message);
+  }
+  const row = data[0];
+  if (!row) throw new Error('crew_join returned nothing');
+  if (row.result === 'joined') return json(200, { ok: true, crew_id: row.crew_id });
+  const [status, message] = JOIN_ERRORS[row.result] ?? [500, 'Could not join.'];
+  return fail(status, row.result, message);
+}
+
+async function leaveCrew({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, leaveCrewSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('crew_leave', {
+    p_user_id: userId,
+    p_crew_id: input.crew_id,
+  });
+  if (error) throw new Error(error.message);
+  if (data === 'left') return json(200, { ok: true });
+  return data === 'last_member'
+    ? fail(409, 'last_member', 'You are the only member, so you cannot leave.')
+    : fail(404, 'not_member', 'You are not in that crew.');
 }

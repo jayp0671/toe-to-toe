@@ -10,3 +10,4 @@ export {
   type SyncBody,
 } from './sync.ts';
 export * from './profile.ts';
+export * from './crew.ts';
