@@ -171,8 +171,9 @@ response = add("downloadurl", "Response", WFURL=text(url), WFHTTPMethod="POST", 
 auth = acts[-1]["WFWorkflowActionParameters"]["WFHTTPHeaders"]
 auth["Value"]["WFDictionaryFieldValueItems"][0]["WFValue"] = text("Bearer ", var("Sync Key"))
 
-# Show the server's reply while testing. Delete this action before sharing.
-add("previewdocument", WFInput=att(response))
+# --show-reply pops up the server's reply, for testing only.
+if "--show-reply" in sys.argv:
+    add("previewdocument", WFInput=att(response))
 
 home = add("getvalueforkey", "Home Zone", WFInput=att(response), WFDictionaryKey="home_tz")
 failed = if_(home, NO_VALUE)
