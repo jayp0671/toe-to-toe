@@ -12,6 +12,12 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - Next: finish the 7-day phone test (`docs/STAGING.md` 6-7, `shortcut/`). Then P1.1.
 - Jay (2026-12-28): each new phase (P1 onward) runs in its own new session, not the main chat.
 
+## Phase 1 (branch claude/p1-foundation)
+
+- Jay asked (2026-12-28) to build Phase 1 while the phone test runs.
+- P1.1 done: tokens, shell, tabs, components, `/dev/components`, PWA, `pnpm gen:icons`.
+  Added jsdom (needed by Testing Library).
+
 ## Facts
 
 - The app is a web app (PWA) + Apple Shortcut, not native Swift (PLAN §10). The Swift skills in
