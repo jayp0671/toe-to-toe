@@ -6,9 +6,11 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 
 - Done in code: Phase 0 (P0.1–P0.8): scaffold, clock, sync schema + RLS, de-dup engine, `/sync`,
   Shortcut guide, `/debug` page, staging deploy workflow, sync report.
-- Not confirmed: Phase 0 exit (7-day sync report from 4 real testers, PLAN §16), staging secrets
-  set up (`docs/STAGING.md`), Shortcut built on a phone.
-- Next: P1.1 (app shell), after Jay's OK.
+- Jay decided (2026-12-28): finish the Phase 0 phone test before any Phase 1 work.
+- Staging is not set up: the last deploy run skipped `deploy-staging` for missing values.
+- Not confirmed: Phase 0 exit (7-day sync report from 4 real testers, PLAN §16),
+  Shortcut built on a phone.
+- Next: Jay does `docs/STAGING.md`, builds the Shortcut, runs the 7-day test. Then P1.1.
 
 ## Facts
 
