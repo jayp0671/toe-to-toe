@@ -31,3 +31,11 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 4. P4 Push, modifiers, flags, social, e2e
 5. P5 Challenges and Journey
 6. Beta and launch (rest of PROMPTS.md)
+
+## Overnight run (Jay, 2026-12-28)
+
+Jay: finish all the code unattended; skip manual/phone checks; Claude picks sensible rules where unclear
+and records them; keep a list of what's needed from Jay (`NEEDS_FROM_JAY.md`). No spending, deploys,
+pushes to main or PRs. One session per phase, in order: `claude/p2-engine` (running) -> p3-playoffs ->
+p4-engagement -> p5-journey -> p6-launch. The main session checks every 2 hours (scheduled task
+`trig_01N6vmhsnsouazB37aTkdVop`).
