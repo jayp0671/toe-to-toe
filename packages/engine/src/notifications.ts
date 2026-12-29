@@ -164,7 +164,8 @@ export function planNotifications(input: NotifyInput): NotificationPlan {
       const gameUrl = game ? `/fantasy/games/${game.id}` : '/fantasy';
       const them = game && input.players.find((p) => p.id === (game.a === me.id ? game.b : game.a));
 
-      if (them && activeOn(them, today) && window(8, 0, 12)) {
+      // Open until the evening: a playoff pairing can be decided after 8 AM.
+      if (them && activeOn(them, today) && window(8, 0, 20)) {
         add(
           me.id,
           'matchup',

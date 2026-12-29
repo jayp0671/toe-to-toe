@@ -403,6 +403,17 @@ async function main(): Promise<boolean> {
     const nightly = (await job('jobs-invariants')) as { problems: number };
     if (nightly.problems > 0) problems.push(`jobs-invariants found ${nightly.problems} problems`);
 
+    // §5.4: the season's frequency, and never two days running.
+    const drawn = Object.keys(data.modifiers).sort();
+    if (drawn.length !== 4) problems.push(`expected 4 modifier days, drew ${drawn.length}`);
+    if (
+      drawn.some(
+        (d, i) => i > 0 && Date.parse(d) - Date.parse(drawn[i - 1] as string) <= 86_400_000,
+      )
+    ) {
+      problems.push('modifiers on back-to-back days');
+    }
+
     // The stored days must hold exactly what was sent before each lock.
     for (const day of input.days) {
       const sent = [...(delivered.get(`${day.playerId}|${day.date}`)?.values() ?? [])];
@@ -433,19 +444,24 @@ async function main(): Promise<boolean> {
       }
     }
     // ---------------------------------------------------------------- notifications (§9)
-    const queue = await get<{ user_id: string; type: string; dedupe_key: string }[]>(
-      `/rest/v1/notification_queue?user_id=in.(${players.map((p) => p.id).join()})` +
-        '&select=user_id,type,dedupe_key&limit=100000',
-    );
+    // PostgREST returns at most 1000 rows a request.
+    const queue: { user_id: string; type: string; dedupe_key: string }[] = [];
+    for (let offset = 0; offset === queue.length; offset += 1000) {
+      queue.push(
+        ...(await get<typeof queue>(
+          `/rest/v1/notification_queue?user_id=in.(${players.map((p) => p.id).join()})` +
+            `&select=user_id,type,dedupe_key&order=id&limit=1000&offset=${offset}`,
+        )),
+      );
+    }
     const activeOn = (id: string, date: string) => {
       const from = data.players.find((p) => p.id === id)?.inactive_from;
       return !from || date < from;
     };
     const sides = allGames.flatMap((g) => [g.player_a, g.player_b].map((id) => ({ id, g })));
-    const playDates = [
-      ...data.dates,
-      ...new Set(allGames.filter((g) => g.phase === 'playoff').map((g) => g.date)),
-    ];
+    // Every playoff date counts, even after a sweep: the Consolation Race still runs.
+    const playoffDays = shape.games && data.playoffs ? data.playoffs.dates : [];
+    const playDates = [...data.dates, ...playoffDays];
     const expectedKeys: Record<string, string[]> = {
       matchup: sides
         .filter(({ g }) => activeOn(g.player_a, g.date) && activeOn(g.player_b, g.date))
@@ -462,10 +478,15 @@ async function main(): Promise<boolean> {
     };
     const sentKeys = new Set(queue.map((n) => `${n.user_id} ${n.dedupe_key}`));
     for (const [type, keys] of Object.entries(expectedKeys)) {
-      const got = queue.filter((n) => n.type === type).length;
+      // A sweep removes the rest of a playoff series after that morning's matchup alert went out.
+      const extra = (n: { type: string; dedupe_key: string }) =>
+        n.type === 'matchup' && playoffDays.includes(n.dedupe_key.slice('matchup:'.length));
+      const got = queue.filter((n) => n.type === type && !extra(n)).length;
+      const wanted = keys.filter((k) => !playoffDays.includes(k.split(':')[1] ?? '')).length;
+      const need = type === 'matchup' ? wanted : keys.length;
       const missing = keys.filter((k) => !sentKeys.has(k)).length;
-      if (missing || got !== keys.length) {
-        problems.push(`${type}: expected ${keys.length}, queued ${got}, missing ${missing}`);
+      if (missing || got !== need) {
+        problems.push(`${type}: expected ${need}, queued ${got}, missing ${missing}`);
       }
     }
     const counts = new Map<string, number>();
