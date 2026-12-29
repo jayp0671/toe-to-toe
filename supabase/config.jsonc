@@ -476,6 +476,9 @@
     "inspector_port": 8083,
     // The Deno major version to use.
     "deno_version": 2,
+    // LOCAL ONLY: lets `pnpm sim` call the jobs functions. Deployed functions get CRON_SECRET from
+    // Supabase secrets (docs/STAGING.md).
+    "secrets": { "CRON_SECRET": "local-dev-cron-secret" },
 
     // "secrets": {
     //   "secret_key": "env(SECRET_VALUE)"

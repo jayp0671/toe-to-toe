@@ -108,8 +108,11 @@ export {
 export { drawModifiers, type DrawInput } from './modifiers.ts';
 export {
   computeSeasonResults,
+  toResultsInput,
+  type TickData,
   type GameOutcome,
   type LockedDay,
   type SeasonResults,
   type SeasonResultsInput,
 } from './season-results.ts';
+export { checkInvariants, checkModifierExposure, type StoredSeason } from './invariants.ts';

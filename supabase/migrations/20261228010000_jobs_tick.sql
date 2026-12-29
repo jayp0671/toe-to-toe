@@ -42,6 +42,9 @@ begin
     where s.status in ('scheduled', 'live')
       and (sp.inactive_from is null or g.date < sp.inactive_from)
       and v_now >= private.lock_instant(g.date, sp.home_tz)
+      -- Only new rows: the time zone check constraint is slow to evaluate.
+      and not exists (select 1 from public.daily_stats d
+        where d.user_id = sp.user_id and d.local_date = g.date)
     on conflict (user_id, local_date) do nothing
     returning user_id, local_date
   )
@@ -102,7 +105,8 @@ as $$
         'user_id', d.user_id, 'date', d.local_date, 'home_tz', d.home_tz, 'steps', d.steps,
         'flights', d.flights, 'voided', d.status = 'voided',
         'hours', (select coalesce(jsonb_agg(jsonb_build_object(
-              'hourStartUtc', h.hour_start_utc, 'steps', h.steps)), '[]')
+              'hourStartUtc', h.hour_start_utc, 'steps', h.steps,
+              'localHour', extract(hour from h.hour_start_utc at time zone d.home_tz)::int)), '[]')
           from public.hours h
           where h.user_id = d.user_id
             and h.hour_start_utc >= d.local_date::timestamp at time zone d.home_tz

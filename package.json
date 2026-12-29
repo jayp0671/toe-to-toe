@@ -17,7 +17,7 @@
     "test:engine": "pnpm --filter @t2t/engine test",
     "test:db": "supabase test db",
     "test:functions": "deno test --allow-all --config supabase/functions/deno.json supabase/functions",
-    "sim": "node scripts/not-implemented.mjs sim",
+    "sim": "tsx scripts/sim.ts",
     "e2e": "playwright test",
     "smoke": "tsx scripts/smoke.ts",
     "sync-report": "tsx scripts/sync-report.ts",

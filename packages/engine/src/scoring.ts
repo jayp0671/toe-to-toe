@@ -28,10 +28,20 @@ const WINDOWS: Partial<Record<ModifierId, (localHour: number) => boolean>> = {
   early_bird: (hour) => hour < 9,
 };
 
+export interface HourSteps {
+  hourStartUtc: string;
+  steps: number;
+  /**
+   * Local hour (0-23) in the home zone, when the database supplies it. The Edge Functions runtime
+   * can carry older time zone data than Postgres (seen for America/Vancouver).
+   */
+  localHour?: number;
+}
+
 export interface ScoringInput {
   homeTz: string;
   /** De-duplicated hourly steps of one home-zone day, in any order. */
-  hours: readonly { hourStartUtc: string; steps: number }[];
+  hours: readonly HourSteps[];
   flights: number;
   config: ScoringConfig;
   modifier: ModifierId | null;
@@ -97,13 +107,17 @@ export function scoreDay({ homeTz, hours, flights, config, modifier }: ScoringIn
   count(flights, 'flights');
   const inWindow = modifier ? WINDOWS[modifier] : undefined;
   const ordered = hours
-    .map((row) => ({ start: toInstant(row.hourStartUtc), steps: count(row.steps, 'steps') }))
+    .map((row) => ({
+      start: toInstant(row.hourStartUtc),
+      steps: count(row.steps, 'steps'),
+      localHour: row.localHour,
+    }))
     .sort((a, b) => +a.start - +b.start);
   let steps = 0;
   let windowSteps = 0;
   for (const row of ordered) {
     const counted = Math.max(0, Math.min(row.steps, STEP_CAP - steps));
-    if (inWindow?.(row.start.setZone(homeTz).hour)) windowSteps += counted;
+    if (inWindow?.(row.localHour ?? row.start.setZone(homeTz).hour)) windowSteps += counted;
     steps += row.steps;
   }
   let extra = 0;

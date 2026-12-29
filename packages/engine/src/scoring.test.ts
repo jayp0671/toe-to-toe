@@ -110,6 +110,14 @@ describe('modifiers (§5.4)', () => {
   });
 });
 
+describe('local hour from the database', () => {
+  it('wins over this runtime’s time zone data', () => {
+    // An outdated runtime would call 03:00 UTC 7 PM in Vancouver; Postgres says 8 PM.
+    const rows = [{ hourStartUtc: '2027-01-11T03:00:00Z', steps: 6000, localHour: 20 }];
+    expect(total(rows, 'final_push', { homeTz: 'Etc/GMT+8' })).toBe(9000);
+  });
+});
+
 describe('flights', () => {
   it('scores 0.25 a flight up to 10.00 when on', () => {
     expect(total([at(12, 6000)], null, { flights: 4, flightsOn: true })).toBe(6100);

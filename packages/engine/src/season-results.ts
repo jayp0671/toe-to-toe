@@ -1,6 +1,6 @@
 import { crewGame, type CrewGameResult } from './crew-game.ts';
-import type { ScoringConfig } from './schemas/scoring.ts';
-import { scoreDay, type ModifierId } from './scoring.ts';
+import { ScoringConfigSchema, type ScoringConfig } from './schemas/scoring.ts';
+import { scoreDay, type HourSteps, type ModifierId } from './scoring.ts';
 import { computeStandings, gameResult, type PlayerDay, type Standings } from './standings.ts';
 import type { LocalDate } from './time.ts';
 
@@ -17,7 +17,7 @@ export interface LockedDay {
   flights: number;
   /** Voided by crew review: scored as 0 steps, no penalties (§5.10). */
   voided: boolean;
-  hours: readonly { hourStartUtc: string; steps: number }[];
+  hours: readonly HourSteps[];
 }
 
 export interface SeasonResultsInput {
@@ -145,4 +145,58 @@ export function computeSeasonResults(input: SeasonResultsInput): SeasonResults {
     seed: input.seed,
   });
   return { games, crew, standings };
+}
+
+/** The document returned by the season_tick_data database function. */
+export interface TickData {
+  scoring_config: unknown;
+  crew_game_on: boolean;
+  players: { id: string; inactive_from: LocalDate | null }[];
+  dates: LocalDate[];
+  games: {
+    id: string;
+    date: LocalDate;
+    a: string;
+    b: string;
+    status: string;
+    score_a: number | null;
+    score_b: number | null;
+  }[];
+  crew: { user_id: string; date: LocalDate; score: number }[];
+  modifiers: Record<LocalDate, ModifierId>;
+  days: {
+    user_id: string;
+    date: LocalDate;
+    home_tz: string;
+    steps: number;
+    flights: number;
+    voided: boolean;
+    hours: HourSteps[];
+  }[];
+}
+
+/** Database rows to engine input. The season id seeds the last-resort draw. */
+export function toResultsInput(d: TickData, seasonId: string): SeasonResultsInput {
+  return {
+    players: d.players.map((p) => ({ id: p.id, inactiveFrom: p.inactive_from ?? undefined })),
+    days: d.days.map(({ user_id, home_tz, ...day }) => ({
+      ...day,
+      playerId: user_id,
+      homeTz: home_tz,
+    })),
+    games: d.games.map((g) => ({
+      id: g.id,
+      date: g.date,
+      a: g.a,
+      b: g.b,
+      final: g.status === 'final' ? { scoreA: g.score_a, scoreB: g.score_b } : null,
+    })),
+    crewDates: d.dates,
+    crewFinal: [...new Set(d.crew.map((c) => c.date))],
+    storedCrew: d.crew.map((c) => ({ playerId: c.user_id, date: c.date, score: c.score })),
+    crewGameOn: d.crew_game_on,
+    config: ScoringConfigSchema.parse(d.scoring_config),
+    modifiers: d.modifiers,
+    seed: seasonId,
+  };
 }
