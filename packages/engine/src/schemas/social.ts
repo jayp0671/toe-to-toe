@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** The fixed reaction set (docs/PLAN.md §7.4). */
-export const REACTION_EMOJI = ['👏', '🔥', '😂', '😤', '👀', '💀'] as const;
+export const REACTION_EMOJI = ['🔥', '😤', '👀', '💀', '👏', '🐢'] as const;
 export const COMMENT_MAX = 140;
 
 const line = z.string().trim().min(1).max(COMMENT_MAX);

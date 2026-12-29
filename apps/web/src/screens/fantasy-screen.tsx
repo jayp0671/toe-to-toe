@@ -13,6 +13,7 @@ import { MatchupTab } from '../fantasy/matchup-tab.tsx';
 import { ScheduleTab } from '../fantasy/schedule-tab.tsx';
 import { SignupCard } from '../fantasy/signup-card.tsx';
 import { StandingsTab } from '../fantasy/standings-tab.tsx';
+import { StatsTab } from '../fantasy/stats-tab.tsx';
 import { BracketTab } from '../fantasy/bracket-tab.tsx';
 import { HistoryTab } from '../fantasy/history-tab.tsx';
 import { ReviewsTab } from '../fantasy/reviews-tab.tsx';
@@ -91,7 +92,7 @@ function Fantasy({ client, profile }: Me) {
       ) : tab === 'Reviews' ? (
         <ReviewsTab client={client} data={data} userId={profile.id} now={now} />
       ) : (
-        <EmptyState message={`${tab} is coming soon.`} />
+        <StatsTab client={client} data={data} userId={profile.id} />
       )}
     </>
   );

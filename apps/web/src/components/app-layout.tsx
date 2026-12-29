@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 import { ErrorBoundary } from './error-boundary.tsx';
 import { Skeleton } from './skeleton.tsx';
 import { OfflineBanner } from './offline-banner.tsx';
+import { PullToRefresh } from './pull-to-refresh.tsx';
 import { TabBar } from './tab-bar.tsx';
 
 export function AppLayout() {
@@ -16,6 +17,7 @@ export function AppLayout() {
           <Outlet />
         </Suspense>
       </ErrorBoundary>
+      <PullToRefresh />
       <TabBar />
     </div>
   );

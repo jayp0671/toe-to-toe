@@ -1,7 +1,7 @@
 import { formatPoints, rankLeaderboard, type Period } from '@t2t/engine';
 import { DateTime } from 'luxon';
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { Card } from '../components/card.tsx';
 import { EmptyState } from '../components/empty-state.tsx';
 import { ModifierBadge } from '../components/modifier-badge.tsx';
@@ -23,11 +23,13 @@ interface Props {
   data: HomeData;
   userId: string;
   now: DateTime<true>;
+  /** Today's matchup and Crew Game cards. */
+  matchup?: ReactNode;
   /** Challenge and Journey cards. */
   children?: ReactNode;
 }
 
-export function HomeView({ data, userId, now, children }: Props) {
+export function HomeView({ data, userId, now, matchup, children }: Props) {
   const [label, setLabel] = useState('Today');
   const navigate = useNavigate();
   const today = rankLeaderboard(data.players, data.days, 'today', now).find((r) => r.id === userId);
@@ -66,6 +68,7 @@ export function HomeView({ data, userId, now, children }: Props) {
           </a>
         </div>
       </Card>
+      {matchup}
       <Card title="Leaderboard">
         <div className="mb-2">
           <SegmentedControl
@@ -80,11 +83,6 @@ export function HomeView({ data, userId, now, children }: Props) {
         ) : (
           <Leaderboard rows={rows} userId={userId} />
         )}
-      </Card>
-      <Card title="Today's matchup">
-        <Link to="/fantasy" className="text-accent-text flex min-h-11 items-center font-semibold">
-          See your matchup
-        </Link>
       </Card>
       {children}
     </>
