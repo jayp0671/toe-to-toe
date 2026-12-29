@@ -78,3 +78,8 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
   type repeat in a season [yes]?
 - P2.5 done: `jobs-tick`, `season-results.ts`; seasons move to `rest` when the regular season is
   decided. Flags/review come in P4.4.
+- P2.6 done: `invariants.ts`, `pnpm sim` (9 players passes). Local functions need the Deno cache
+  workaround above, and a restart after adding engine files.
+- P2.7 done: Fantasy tab (matchup, schedule, standings, game detail), sign-up card, E2E. Don't run
+  `pnpm sim` and `pnpm check` at once: they share the local database.
+- Open items and decisions for Jay: `NEEDS_FROM_JAY.md`.

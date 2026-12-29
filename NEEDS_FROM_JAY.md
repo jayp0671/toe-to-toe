@@ -1,0 +1,45 @@
+# Needs from Jay
+
+Append, don't overwrite. Never paste a secret into this repo.
+
+## Accounts, keys and secrets
+
+- [ ] Phase 1 production setup: follow `docs/PRODUCTION.md` (prod Supabase project, GitHub
+      `production` environment, backups repo and token, age key, smoke user, failure emails).
+- [ ] GitHub variables `VAPID_PUBLIC_KEY` and `SHORTCUT_URL` (staging and production). Keep the VAPID
+      private keys in your password manager.
+- [ ] `CRON_SECRET` function secret plus Vault `project_url` and `cron_secret`, per project
+      (`docs/STAGING.md`, "Cron jobs"). Without them no season opens, locks or scores.
+
+## Manual tests
+
+- [ ] On-iPhone parts of checkpoints P1.1–P1.7; the Phase 0 7-day phone test (skipped).
+- [ ] P2.7: 3-day run on staging with 4 accounts on real phones.
+
+## Check before launch: Vancouver time zone
+
+The local Edge Functions runtime has old time zone data (Vancouver shows as UTC-8 in January; it
+should be UTC-7). Game scoring now takes the local hour from Postgres, so results are right. `/sync`
+still splits days with the runtime's data, so a Vancouver player's steps between 11 PM and midnight
+could land on the wrong day if the hosted runtime is also old. Check this on staging.
+
+## Decisions I made (please review)
+
+| Question                                         | What the code does                                               |
+| ------------------------------------------------ | ---------------------------------------------------------------- |
+| 10K Jackpot when the bonus was changed           | Always +10.00                                                    |
+| Pure Steps and flight points                     | Flights don't score                                              |
+| Half-hour zones: an hour straddling 8 PM or 9 AM | The hour's local start time decides                              |
+| Streak                                           | Head-to-head games only                                          |
+| Forfeit and Points Against                       | Adds nothing                                                     |
+| Game between two players who both left           | No result                                                        |
+| Leaving mid-season                               | Days already ended in your zone stand; today onward is forfeited |
+| Repeat modifier types in a season                | Allowed                                                          |
+| 5 players with exactly 7 regular days left       | No short season; starts on the 1st                               |
+
+## Not built
+
+- How a mid-month first season starts (who triggers it, when sign-ups lock). The plan doesn't say.
+- Commissioner settings screen (the `/api/admin/settings` endpoint exists), remove player, cancel
+  season.
+- I added a small Join / Withdraw card on the Fantasy tab so people can sign up.
