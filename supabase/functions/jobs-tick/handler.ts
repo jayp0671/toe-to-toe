@@ -6,6 +6,7 @@ import { computeSeasonResults } from '../../../packages/engine/src/index.ts';
 import { refuseCron } from '../_shared/cron.ts';
 import type { Db } from '../_shared/db.ts';
 import { json } from '../_shared/http.ts';
+import { notify, type PushSender } from '../_shared/notify.ts';
 import { loadSeason } from '../_shared/season_data.ts';
 
 export async function runTickJob(db: Db): Promise<void> {
@@ -58,11 +59,20 @@ async function runPlayoffs(db: Db): Promise<void> {
   }
 }
 
-export function createTickJobHandler({ db, cronSecret }: { db: Db; cronSecret: string }) {
+export function createTickJobHandler({
+  db,
+  cronSecret,
+  send = null,
+}: {
+  db: Db;
+  cronSecret: string;
+  send?: PushSender | null;
+}) {
   return async (req: Request): Promise<Response> => {
     const refused = refuseCron(req, cronSecret);
     if (refused) return refused;
     await runTickJob(db);
+    await notify(db, send);
     return json(200, { ok: true });
   };
 }

@@ -34,11 +34,13 @@ import {
 } from '../../../packages/engine/src/index.ts';
 import type { Db } from '../_shared/db.ts';
 import { bearerToken, fail, json, readTextLimited, sha256Hex } from '../_shared/http.ts';
+import { notify, type PushSender } from '../_shared/notify.ts';
 
 export interface SyncDeps {
   db: Db;
   /** Where an outdated Shortcut gets the new version (426). */
   shortcutUrl: string;
+  send?: PushSender | null;
 }
 
 interface SyncDay {
@@ -61,6 +63,7 @@ function throwIf(error: { message: string } | null): void {
 export function createSyncHandler({
   db,
   shortcutUrl,
+  send = null,
 }: SyncDeps): (req: Request) => Promise<Response> {
   return async (req) => {
     if (req.method !== 'POST') return fail(405, 'method_not_allowed', 'Use POST.');
@@ -226,6 +229,8 @@ export function createSyncHandler({
     throwIf(applied.error);
     const result = applied.data as { rate_limited: boolean; dates?: LocalDate[] } | null;
     if (!result || result.rate_limited) return rateLimited();
+    // Lead changes and "almost at 10K" are told on sync (§9).
+    await notify(db, send, who.user_id);
     // A date the lock job closed between planning and writing is not reported as updated.
     const written = new Set(result.dates ?? []);
 

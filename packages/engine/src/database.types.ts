@@ -283,6 +283,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"game_leads": {
+                  Row: {
+                    "game_id": string,"leader": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "game_id": string,"leader": string
+                  }
+                  Update: {
+                    "game_id"?: string,"leader"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_leads_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: true
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_leads_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: true
+      referencedRelation: "player_games"
+      referencedColumns: ["game_id"]
+    }
+                  ]
                 },"games": {
                   Row: {
                     "date": string,"id": string,"is_forfeit": boolean,"phase": string,"player_a": string,"player_b": string,"score_a": number | null,"score_b": number | null,"season_id": string,"series_id": string | null,"status": Database["public"]['Enums']["game_status"],"winner": string | null
@@ -384,6 +410,26 @@ isOneToOne: false
       columns: ["season_id"]
 isOneToOne: false
       referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notification_queue": {
+                  Row: {
+                    "body": string,"created_at": string,"dedupe_key": string,"due_at_utc": string,"id": number,"sent_at": string | null,"title": string,"type": string,"url": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"dedupe_key": string,"due_at_utc": string,"id"?: never,"sent_at"?: string | null,"title": string,"type": string,"url": string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"dedupe_key"?: string,"due_at_utc"?: string,"id"?: never,"sent_at"?: string | null,"title"?: string,"type"?: string,"url"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_queue_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
       referencedColumns: ["id"]
     }
                   ]
@@ -770,6 +816,31 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "home_tz": string,"last_sync_at": string,"today": string,"yesterday": string
             }[]
+                           },
+"notification_claim_due":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "body": string,
+"created_at": string,
+"dedupe_key": string,
+"due_at_utc": string,
+"id": number,
+"sent_at": string | null,
+"title": string,
+"type": string,
+"url": string,
+"user_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "notification_queue"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"notify_data":
+{ Args: { "p_season_id": string }; Returns: Json
+                           },
+"notify_season_ids":
+{ Args: { "p_user_id"?: string }; Returns: string[]
                            },
 "record_invariant_run":
 { Args: { "p_problems": Json,"p_seasons": number }; Returns: undefined

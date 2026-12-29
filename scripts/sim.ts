@@ -432,6 +432,50 @@ async function main(): Promise<boolean> {
         problems.push('the dropout is still in the Crew Game');
       }
     }
+    // ---------------------------------------------------------------- notifications (§9)
+    const queue = await get<{ user_id: string; type: string; dedupe_key: string }[]>(
+      `/rest/v1/notification_queue?user_id=in.(${players.map((p) => p.id).join()})` +
+        '&select=user_id,type,dedupe_key&limit=100000',
+    );
+    const activeOn = (id: string, date: string) => {
+      const from = data.players.find((p) => p.id === id)?.inactive_from;
+      return !from || date < from;
+    };
+    const sides = allGames.flatMap((g) => [g.player_a, g.player_b].map((id) => ({ id, g })));
+    const playDates = [
+      ...data.dates,
+      ...new Set(allGames.filter((g) => g.phase === 'playoff').map((g) => g.date)),
+    ];
+    const expectedKeys: Record<string, string[]> = {
+      matchup: sides
+        .filter(({ g }) => activeOn(g.player_a, g.date) && activeOn(g.player_b, g.date))
+        .map(({ id, g }) => `${id} matchup:${g.date}`),
+      modifier: Object.keys(data.modifiers).flatMap((date) =>
+        players.filter((p) => activeOn(p.id, date)).map((p) => `${p.id} modifier:${date}`),
+      ),
+      sync_final: playDates.flatMap((date) =>
+        players.filter((p) => activeOn(p.id, date)).map((p) => `${p.id} sync_final:${date}`),
+      ),
+      final_result: sides
+        .filter(({ id, g }) => g.status === 'final' && activeOn(id, g.date))
+        .map(({ id, g }) => `${id} final:${g.id}`),
+    };
+    const sentKeys = new Set(queue.map((n) => `${n.user_id} ${n.dedupe_key}`));
+    for (const [type, keys] of Object.entries(expectedKeys)) {
+      const got = queue.filter((n) => n.type === type).length;
+      const missing = keys.filter((k) => !sentKeys.has(k)).length;
+      if (missing || got !== keys.length) {
+        problems.push(`${type}: expected ${keys.length}, queued ${got}, missing ${missing}`);
+      }
+    }
+    const counts = new Map<string, number>();
+    for (const n of queue) counts.set(n.type, (counts.get(n.type) ?? 0) + 1);
+    console.log(
+      `notifications: ${[...counts]
+        .sort()
+        .map(([t, n]) => `${t} ${n}`)
+        .join(', ')}`,
+    );
     if (state?.status !== 'final') problems.push(`season ended as ${state?.status}, not final`);
 
     console.log(

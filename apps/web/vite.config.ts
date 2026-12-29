@@ -41,6 +41,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg}', 'icons/*.png'],
         navigateFallback: '/index.html',
+        // Push and notification taps (public/push-sw.js).
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

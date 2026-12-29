@@ -465,6 +465,7 @@
     "jobs-season": { "verify_jwt": false },
     "jobs-tick": { "verify_jwt": false },
     "jobs-invariants": { "verify_jwt": false },
+    "push": { "verify_jwt": false },
   },
 
   "edge_runtime": {
