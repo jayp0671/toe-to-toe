@@ -94,3 +94,8 @@ Date()` without arguments, or `now()` directly in game logic.
 | `routes/`              | Journey GeoJSON                                                  |
 | `shortcut/`            | Shortcut build guide + version                                   |
 | `docs/`                | PLAN.md, PROMPTS.md, Toe_to_Toe_Plan.pdf                         |
+
+## Working style
+
+- Start from `PROGRESS.md`; read only the files you need. Keep replies short.
+- Full Superpowers workflow for new features only, not small fixes.

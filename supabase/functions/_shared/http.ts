@@ -71,3 +71,8 @@ export async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+/** A 500 that says nothing about what broke. */
+export function serverError(): Response {
+  return fail(500, 'server_error', 'Something went wrong on our side. Try again shortly.');
+}

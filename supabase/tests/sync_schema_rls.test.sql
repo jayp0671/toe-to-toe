@@ -14,13 +14,13 @@ select has_table('public', 'daily_stats', 'daily_stats exists');
 select has_table('public', 'audit_log', 'audit_log exists');
 
 select columns_are('public', 'users',
-  array['id', 'email', 'display_name', 'username', 'avatar_url', 'default_tz', 'created_at', 'dev_note'],
+  array['id', 'email', 'display_name', 'username', 'avatar_url', 'default_tz', 'created_at', 'dev_note', 'onboarding_step'],
   'users has the §13 fields (plus the dev-only note)');
 select columns_are('public', 'crews',
   array['id', 'name', 'invite_code', 'commissioner_id', 'crew_tz'],
   'crews has the §13 fields');
 select columns_are('public', 'crew_members',
-  array['crew_id', 'user_id', 'role', 'joined_at', 'status'],
+  array['crew_id', 'user_id', 'role', 'joined_at', 'status', 'color'],
   'crew_members has the §13 fields');
 select columns_are('public', 'sync_keys',
   array['user_id', 'key_hash', 'created_at', 'last_used_at'],
@@ -33,7 +33,7 @@ select columns_are('public', 'hours',
   'hours has the §13 fields');
 select columns_are('public', 'daily_stats',
   array['id', 'user_id', 'local_date', 'home_tz', 'steps', 'flights', 'distance_m', 'sources',
-        'status', 'locked_at', 'flags', 'note'],
+        'status', 'locked_at', 'flags', 'note', 'flag_checked'],
   'daily_stats has the §13 fields');
 select columns_are('public', 'audit_log',
   array['id', 'season_id', 'actor', 'action', 'before', 'after', 'at'],

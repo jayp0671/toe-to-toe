@@ -35,7 +35,7 @@ jobs:
       - name: Unit tests
         run: pnpm test
       - name: Start local Supabase
-        run: supabase start -x studio,imgproxy,vector,logflare,edge-runtime
+        run: supabase start -x studio,imgproxy,vector,logflare
       - name: Database tests
         run: pnpm test:db
       - name: Function tests
@@ -43,6 +43,6 @@ jobs:
       - name: Season simulation (9 players, 31 days, ET + PT)
         run: pnpm sim --players 9 --month 2027-01 --zones ET,PT --seed 42
       - name: End-to-end
-        run: pnpm e2e
+        run: pnpm exec playwright install --with-deps webkit && pnpm e2e
       - name: Build
         run: pnpm build

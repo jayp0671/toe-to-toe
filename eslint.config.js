@@ -8,6 +8,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       '**/dev-dist/**',
+      '.claude/**',
       'supabase/.temp/**',
       'packages/engine/src/database.types.ts',
     ],

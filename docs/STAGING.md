@@ -148,3 +148,17 @@ Put `VITE_SUPABASE_URL=http://127.0.0.1:54321` and `VITE_SUPABASE_ANON_KEY=<key>
 `.env.local`, then run `pnpm --filter @t2t/web dev` and open http://localhost:5173/debug. Sign in as
 a seeded player, for example `jay@toe-to-toe.test`. The code arrives in the local mail catcher at
 http://127.0.0.1:54324. For **Generate sync key**, also run `pnpm exec supabase functions serve`.
+
+## Cron jobs (from Phase 2)
+
+Once per project (staging, then production), with your own random value (`openssl rand -hex 32`):
+
+1. Supabase → Edge Functions → Secrets: add `CRON_SECRET`.
+2. SQL editor:
+
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+   select vault.create_secret('<the same value>', 'cron_secret');
+   ```
+
+Until both are set, the scheduled jobs do nothing.

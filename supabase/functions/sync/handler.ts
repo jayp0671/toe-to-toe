@@ -14,6 +14,8 @@ import {
   dailyTotals,
   dayStatus,
   dayWindow,
+  DEFAULT_SCORING_CONFIG,
+  localDateOf,
   describeIssue,
   formatPoints,
   isLocked,
@@ -21,9 +23,9 @@ import {
   mergeHours,
   oversizedMetric,
   planSync,
+  scoreDay,
   screenSync,
   sourcesByDate,
-  stubPointsHundredths,
   SYNC_LIMITS,
   SyncBodySchema,
   toInstant,
@@ -31,12 +33,21 @@ import {
   type LocalDate,
 } from '../../../packages/engine/src/index.ts';
 import type { Db } from '../_shared/db.ts';
-import { bearerToken, fail, json, readTextLimited, sha256Hex } from '../_shared/http.ts';
+import {
+  bearerToken,
+  fail,
+  json,
+  serverError,
+  readTextLimited,
+  sha256Hex,
+} from '../_shared/http.ts';
+import { notify, type PushSender } from '../_shared/notify.ts';
 
 export interface SyncDeps {
   db: Db;
   /** Where an outdated Shortcut gets the new version (426). */
   shortcutUrl: string;
+  send?: PushSender | null;
 }
 
 interface SyncDay {
@@ -59,8 +70,9 @@ function throwIf(error: { message: string } | null): void {
 export function createSyncHandler({
   db,
   shortcutUrl,
+  send = null,
 }: SyncDeps): (req: Request) => Promise<Response> {
-  return async (req) => {
+  const handle = async (req: Request): Promise<Response> => {
     if (req.method !== 'POST') return fail(405, 'method_not_allowed', 'Use POST.');
 
     // ---------------------------------------------------------------- auth + rate limit
@@ -132,6 +144,7 @@ export function createSyncHandler({
     let days: {
       localDate: LocalDate;
       steps: number;
+      points: number;
       flights: number;
       distance_m: number;
       sources: string[];
@@ -177,6 +190,16 @@ export function createSyncHandler({
         .filter((d) => wanted.has(d.localDate))
         .map((d) => ({
           ...d,
+          // Seasons and modifiers arrive with P2.4; until then every day uses the default values.
+          points: scoreDay({
+            homeTz,
+            hours: merged.filter(
+              (h) => localDateOf(toInstant(h.hourStartUtc), homeTz) === d.localDate,
+            ),
+            flights: d.flights,
+            config: DEFAULT_SCORING_CONFIG,
+            modifier: null,
+          }).totalHundredths,
           sources: sources.get(d.localDate) ?? [],
           status: dayStatus(d.localDate, homeTz, now),
         }));
@@ -213,6 +236,8 @@ export function createSyncHandler({
     throwIf(applied.error);
     const result = applied.data as { rate_limited: boolean; dates?: LocalDate[] } | null;
     if (!result || result.rate_limited) return rateLimited();
+    // Lead changes and "almost at 10K" are told on sync (§9).
+    await notify(db, send, who.user_id);
     // A date the lock job closed between planning and writing is not reported as updated.
     const written = new Set(result.dates ?? []);
 
@@ -226,11 +251,20 @@ export function createSyncHandler({
         .map((d) => ({
           date: d.localDate,
           steps: d.steps,
-          points: pointsOf(stubPointsHundredths(d.steps)),
+          points: pointsOf(d.points),
           status: d.status,
         })),
     };
     return json(200, body);
+  };
+  return async (req) => {
+    try {
+      return await handle(req);
+    } catch (error) {
+      // The details go to the function log only; the Shortcut shows `message` to the player.
+      console.error('sync failed', error);
+      return serverError();
+    }
   };
 }
 

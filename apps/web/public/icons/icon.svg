@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Two sneaker soles, toe to toe, on Volt (docs/PLAN.md Appendix B6). -->
+  <rect width="512" height="512" rx="112" fill="#c8f31d"/>
+  <g fill="#0a0d12">
+    <path id="sole" d="M80 214c-22 8-34 24-34 42s12 34 34 42c24 8 52 2 78-4 24-6 40 12 62 12 20 0 30-22 30-50s-10-50-30-50c-22 0-38 18-62 12-26-6-54-12-78-4z"/>
+    <use href="#sole" transform="translate(512 0) scale(-1 1)"/>
+  </g>
+</svg>
