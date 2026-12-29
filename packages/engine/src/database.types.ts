@@ -265,14 +265,14 @@ isOneToOne: false
                   ]
                 },"daily_stats": {
                   Row: {
-                    "distance_m": number,"flags": (string)[],"flights": number,"home_tz": string,"id": string,"local_date": string,"locked_at": string | null,"note": string | null,"sources": (string)[],"status": Database["public"]['Enums']["daily_status"],"steps": number,"user_id": string
+                    "distance_m": number,"flag_checked": boolean,"flags": (string)[],"flights": number,"home_tz": string,"id": string,"local_date": string,"locked_at": string | null,"note": string | null,"sources": (string)[],"status": Database["public"]['Enums']["daily_status"],"steps": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "distance_m"?: number,"flags"?: (string)[],"flights"?: number,"home_tz": string,"id"?: string,"local_date": string,"locked_at"?: string | null,"note"?: string | null,"sources"?: (string)[],"status"?: Database["public"]['Enums']["daily_status"],"steps"?: number,"user_id": string
+                    "distance_m"?: number,"flag_checked"?: boolean,"flags"?: (string)[],"flights"?: number,"home_tz": string,"id"?: string,"local_date": string,"locked_at"?: string | null,"note"?: string | null,"sources"?: (string)[],"status"?: Database["public"]['Enums']["daily_status"],"steps"?: number,"user_id": string
                   }
                   Update: {
-                    "distance_m"?: number,"flags"?: (string)[],"flights"?: number,"home_tz"?: string,"id"?: string,"local_date"?: string,"locked_at"?: string | null,"note"?: string | null,"sources"?: (string)[],"status"?: Database["public"]['Enums']["daily_status"],"steps"?: number,"user_id"?: string
+                    "distance_m"?: number,"flag_checked"?: boolean,"flags"?: (string)[],"flights"?: number,"home_tz"?: string,"id"?: string,"local_date"?: string,"locked_at"?: string | null,"note"?: string | null,"sources"?: (string)[],"status"?: Database["public"]['Enums']["daily_status"],"steps"?: number,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -280,6 +280,38 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"day_flags": {
+                  Row: {
+                    "closes_at": string,"date": string,"id": string,"note": string | null,"opened_at": string,"outcome": string | null,"reasons": (string)[],"season_id": string,"steps": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closes_at": string,"date": string,"id"?: string,"note"?: string | null,"opened_at"?: string,"outcome"?: string | null,"reasons": (string)[],"season_id": string,"steps": number,"user_id": string
+                  }
+                  Update: {
+                    "closes_at"?: string,"date"?: string,"id"?: string,"note"?: string | null,"opened_at"?: string,"outcome"?: string | null,"reasons"?: (string)[],"season_id"?: string,"steps"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "day_flags_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "day_flags_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "season_days"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "day_flags_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
       referencedColumns: ["id"]
     }
                   ]
@@ -502,6 +534,26 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"review_votes": {
+                  Row: {
+                    "flag_id": string,"vote": string,"voter_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "flag_id": string,"vote": string,"voter_id": string
+                  }
+                  Update: {
+                    "flag_id"?: string,"vote"?: string,"voter_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_votes_flag_id_fkey"
+      columns: ["flag_id"]
+isOneToOne: false
+      referencedRelation: "day_flags"
       referencedColumns: ["id"]
     }
                   ]
@@ -812,6 +864,15 @@ isOneToOne: false
 "crew_leave":
 { Args: { "p_crew_id": string,"p_user_id": string }; Returns: string
                            },
+"day_flag_apply":
+{ Args: { "p_date": string,"p_reasons": (string)[],"p_user_id": string }; Returns: undefined
+                           },
+"day_note":
+{ Args: { "p_flag_id": string,"p_text": string,"p_user_id": string }; Returns: string
+                           },
+"flag_candidates":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_sync_status":
 { Args: Record<PropertyKey, never>; Returns: {
               "home_tz": string,"last_sync_at": string,"today": string,"yesterday": string
@@ -844,6 +905,17 @@ isOneToOne: false
                            },
 "record_invariant_run":
 { Args: { "p_problems": Json,"p_seasons": number }; Returns: undefined
+                           },
+"review_close":
+{ Args: { "p_flag_id": string,"p_voided": boolean }; Returns: undefined
+                           },
+"review_vote":
+{ Args: { "p_flag_id": string,"p_user_id": string,"p_vote": string }; Returns: string
+                           },
+"reviews_due":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "flag_id": string,"other_players": number,"void_votes": number
+            }[]
                            },
 "season_apply_playoffs":
 { Args: { "p_playoffs": Json,"p_season_id": string }; Returns: undefined

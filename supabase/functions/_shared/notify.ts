@@ -67,7 +67,7 @@ interface NotifyData {
   playoff_dates: string[];
   modifiers: Record<string, ModifierId>;
   days: (Omit<NotifyInput['days'][number], 'playerId'> & { user_id: string })[];
-  flags?: { id: string; user_id: string; date: string; steps: number; closes_at: string }[];
+  flags: { id: string; user_id: string; date: string; steps: number; closes_at: string }[];
   lead_sent: { user_id: string; game_id: string; at: string }[];
 }
 
@@ -106,7 +106,7 @@ function toInput(d: NotifyData, seasonId: string): NotifyInput {
     playoffDates: d.playoff_dates,
     modifiers: d.modifiers,
     days: d.days.map(({ user_id, ...day }) => ({ ...day, playerId: user_id })),
-    flags: (d.flags ?? []).map((f) => ({
+    flags: d.flags.map((f) => ({
       id: f.id,
       userId: f.user_id,
       date: f.date,
@@ -122,7 +122,14 @@ export async function queueNotifications(db: Db, userId?: string): Promise<void>
   const ids = ok(await db.rpc('notify_season_ids', userId ? { p_user_id: userId } : {}));
   for (const id of ids) {
     const data = ok(await db.rpc('notify_data', { p_season_id: id })) as unknown as NotifyData;
-    const plan = planNotifications(toInput(data, id));
+    const flags = ok(
+      await db
+        .from('day_flags')
+        .select('id, user_id, date, steps, closes_at')
+        .eq('season_id', id)
+        .is('outcome', null),
+    );
+    const plan = planNotifications(toInput({ ...data, flags }, id));
     if (plan.notifications.length > 0) {
       // Deleted accounts have no user row, so only queue for people who still exist.
       const present = new Set(

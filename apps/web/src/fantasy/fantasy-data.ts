@@ -58,6 +58,8 @@ export interface DayData {
   date: string;
   steps: number;
   flights: number;
+  /** Voided by crew review: scores nothing, with no penalties. */
+  voided?: boolean;
   hours: { hourStartUtc: string; steps: number }[];
 }
 
@@ -185,7 +187,7 @@ async function load(
   const [stats, hours] = await Promise.all([
     client
       .from('daily_stats')
-      .select('user_id, local_date, home_tz, steps, flights')
+      .select('user_id, local_date, home_tz, steps, flights, status')
       .in('user_id', ids)
       .in('local_date', dates)
       .then(ok),
@@ -246,8 +248,9 @@ async function load(
     days: stats.map((day) => ({
       playerId: day.user_id,
       date: day.local_date,
-      steps: day.steps,
+      steps: day.status === 'voided' ? 0 : day.steps,
       flights: day.flights,
+      voided: day.status === 'voided',
       hours: hours
         .filter(
           (h) =>

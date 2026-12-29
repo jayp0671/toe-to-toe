@@ -15,6 +15,7 @@ import { SignupCard } from '../fantasy/signup-card.tsx';
 import { StandingsTab } from '../fantasy/standings-tab.tsx';
 import { BracketTab } from '../fantasy/bracket-tab.tsx';
 import { HistoryTab } from '../fantasy/history-tab.tsx';
+import { ReviewsTab } from '../fantasy/reviews-tab.tsx';
 import { SettingsGear } from '../fantasy/settings-gear.tsx';
 import { apiPost } from '../lib/api.ts';
 
@@ -85,6 +86,8 @@ function Fantasy({ client, profile }: Me) {
         <BracketTab data={data} userId={profile.id} now={now} />
       ) : tab === 'History' ? (
         <HistoryTab client={client} userId={profile.id} />
+      ) : tab === 'Reviews' ? (
+        <ReviewsTab client={client} data={data} userId={profile.id} now={now} />
       ) : (
         <EmptyState message={`${tab} is coming soon.`} />
       )}

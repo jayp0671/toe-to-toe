@@ -53,7 +53,7 @@ async function load(client: Client, userId: string): Promise<HomeData> {
   const since = systemClock.now().minus({ days: 33 }).toISODate();
   const days = await client
     .from('daily_stats')
-    .select('user_id, local_date, steps')
+    .select('user_id, local_date, steps, status')
     .in(
       'user_id',
       players.map((p) => p.id),
@@ -73,7 +73,12 @@ async function load(client: Client, userId: string): Promise<HomeData> {
       date: m.date as string,
       type: m.type as ModifierId,
     })),
-    days: days.data,
+    // A voided day counts as no steps (§5.10).
+    days: days.data.map((d) => ({
+      user_id: d.user_id,
+      local_date: d.local_date,
+      steps: d.status === 'voided' ? 0 : d.steps,
+    })),
     lastSyncedAt: status.data[0]?.last_sync_at ?? null,
   };
 }

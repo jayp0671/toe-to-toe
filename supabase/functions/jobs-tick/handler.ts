@@ -2,7 +2,7 @@
  * POST /functions/v1/jobs-tick (docs/PLAN.md §12.3). Every 15 minutes: lock days that reached local
  * noon, finalize games and Crew Games, and update standings. Catch-up and idempotent.
  */
-import { computeSeasonResults } from '../../../packages/engine/src/index.ts';
+import { computeSeasonResults, flagReasons, voidsDay } from '../../../packages/engine/src/index.ts';
 import { refuseCron } from '../_shared/cron.ts';
 import type { Db } from '../_shared/db.ts';
 import { json } from '../_shared/http.ts';
@@ -12,6 +12,8 @@ import { loadSeason } from '../_shared/season_data.ts';
 export async function runTickJob(db: Db): Promise<void> {
   const locked = await db.rpc('tick_days');
   if (locked.error) throw new Error(locked.error.message);
+
+  await runReviews(db);
 
   const seasons = await db.from('seasons').select('id').in('status', ['scheduled', 'live']);
   if (seasons.error) throw new Error(seasons.error.message);
@@ -42,6 +44,36 @@ export async function runTickJob(db: Db): Promise<void> {
     if (applied.error) throw new Error(applied.error.message);
   }
   await runPlayoffs(db);
+}
+
+/** Flags newly locked days and closes reviews past their 24 hours (§5.10), before any result. */
+async function runReviews(db: Db): Promise<void> {
+  const candidates = await db.rpc('flag_candidates');
+  if (candidates.error) throw new Error(candidates.error.message);
+  const days = candidates.data as unknown as {
+    user_id: string;
+    date: string;
+    steps: number;
+    max_hour: number;
+    history: number[];
+  }[];
+  for (const day of days) {
+    const applied = await db.rpc('day_flag_apply', {
+      p_user_id: day.user_id,
+      p_date: day.date,
+      p_reasons: flagReasons({ steps: day.steps, maxHour: day.max_hour, history: day.history }),
+    });
+    if (applied.error) throw new Error(applied.error.message);
+  }
+  const due = await db.rpc('reviews_due');
+  if (due.error) throw new Error(due.error.message);
+  for (const review of due.data) {
+    const closed = await db.rpc('review_close', {
+      p_flag_id: review.flag_id,
+      p_voided: voidsDay(review.void_votes, review.other_players),
+    });
+    if (closed.error) throw new Error(closed.error.message);
+  }
 }
 
 /** Seeds the bracket once the regular season is decided, then plays it out (§5.7). */

@@ -15,6 +15,8 @@
  *                              the roster lock.
  *   POST /api/admin/remove-player  {season_id, user_id, confirm: "REMOVE"}: commissioner.
  *   POST /api/admin/cancel-season  {season_id, confirm: "CANCEL"}: commissioner.
+ *   POST /api/review/vote      {day_id, vote}: "void" or "stand" on another player's flagged day.
+ *   POST /api/day/note         {day_id, text}: explain your own flagged day.
  *   POST /api/account/delete   {confirm: "DELETE"}
  */
 import {
@@ -34,6 +36,7 @@ import {
   seasonSettingsSchema,
   seasonSignupSchema,
 } from '../../../packages/engine/src/schemas/season.ts';
+import { dayNoteSchema, reviewVoteSchema } from '../../../packages/engine/src/schemas/social.ts';
 import type { z } from 'zod';
 import type { Db } from '../_shared/db.ts';
 import {
@@ -65,6 +68,8 @@ const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/admin/settings': { POST: seasonSettings },
   '/admin/remove-player': { POST: removePlayer },
   '/admin/cancel-season': { POST: cancelSeason },
+  '/review/vote': { POST: reviewVote },
+  '/day/note': { POST: dayNote },
   '/account/delete': { POST: deleteAccount },
 };
 
@@ -312,6 +317,41 @@ async function cancelSeason({ db, userId, req }: Ctx): Promise<Response> {
     p_season_id: input.season_id,
   });
   return seasonResult(data, error);
+}
+
+const REVIEW_ERRORS: Record<string, [number, string]> = {
+  not_found: [404, 'That day was not found.'],
+  forbidden: [403, 'You cannot vote on that day.'],
+  closed: [409, 'That review has closed.'],
+};
+
+function reviewResult(data: unknown, error: { message: string } | null): Response {
+  if (error) throw new Error(error.message);
+  if (data === 'ok') return json(200, { ok: true });
+  const [status, message] = REVIEW_ERRORS[String(data)] ?? [500, 'Could not save.'];
+  return fail(status, String(data), message);
+}
+
+async function reviewVote({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, reviewVoteSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('review_vote', {
+    p_user_id: userId,
+    p_flag_id: input.day_id,
+    p_vote: input.vote,
+  });
+  return reviewResult(data, error);
+}
+
+async function dayNote({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, dayNoteSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('day_note', {
+    p_user_id: userId,
+    p_flag_id: input.day_id,
+    p_text: input.text,
+  });
+  return reviewResult(data, error);
 }
 
 async function deleteAccount({ db, userId, req }: Ctx): Promise<Response> {

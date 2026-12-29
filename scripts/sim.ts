@@ -193,7 +193,9 @@ function dayOf(player: Player, date: string): Hour[] {
   if (!hours) {
     // Some lazy and some very long days, so bonuses, penalties and ties of form all happen.
     const factor = chance(8) ? 25 : chance(5) ? 220 : 60 + (next() % 90);
-    const total = Math.floor((player.base * factor) / 100);
+    // Chaos: one day far over 40,000 steps, which the crew votes to void.
+    const cheat = args.chaos && player.name === 'Sim 4' && date === `${args.month}-06`;
+    const total = cheat ? 60_000 : Math.floor((player.base * factor) / 100);
     const { start } = dayWindow(date, player.tz);
     hours = SHAPE.flatMap((weight, h) => {
       const n = Math.floor((total * weight) / SHAPE_TOTAL);
@@ -273,6 +275,22 @@ function* ticks(from: string, to: string): Generator<string> {
   }
 }
 
+let cheatFlag: string | null = null;
+/** Once the inflated day is under review, everyone else votes to void it. */
+async function voteOnCheat(seasonId: string, players: Player[], now: string): Promise<void> {
+  if (cheatFlag || !now.endsWith(':00:00.000Z')) return;
+  const cheater = players[3] as Player;
+  const [flag] = await get<{ id: string }[]>(
+    `/rest/v1/day_flags?season_id=eq.${seasonId}&user_id=eq.${cheater.id}` +
+      `&date=eq.${args.month}-06&outcome=is.null&select=id`,
+  );
+  if (!flag) return;
+  cheatFlag = flag.id;
+  for (const p of players.filter((x) => x !== cheater && x !== players[2])) {
+    await post('/functions/v1/api/review/vote', { day_id: flag.id, vote: 'void' }, p.token);
+  }
+}
+
 async function main(): Promise<boolean> {
   const started = performance.now();
   const month = `${args.month}-01`;
@@ -324,6 +342,7 @@ async function main(): Promise<boolean> {
       for (const p of players) if (now >= at(0, '00:00') && wantsSync(p, now)) await sync(p, now);
       await job('jobs-season');
       await job('jobs-tick');
+      if (args.chaos) await voteOnCheat(season.id, players, now);
       // Once a day, just before the Eastern reveal, look at what a player can see.
       if (now.endsWith('T00:45:00.000Z')) {
         const visible = await get<{ date: string; season_id: string }[]>(
@@ -403,6 +422,18 @@ async function main(): Promise<boolean> {
     const nightly = (await job('jobs-invariants')) as { problems: number };
     if (nightly.problems > 0) problems.push(`jobs-invariants found ${nightly.problems} problems`);
 
+    if (args.chaos) {
+      const flags = await get<{ id: string; outcome: string | null }[]>(
+        `/rest/v1/day_flags?season_id=eq.${season.id}&select=id,outcome`,
+      );
+      const voided = flags.filter((f) => f.outcome === 'voided');
+      console.log(`reviews: ${flags.length} flagged, ${voided.length} voided`);
+      if (voided.length !== 1 || voided[0]?.id !== cheatFlag) {
+        problems.push(`expected the one inflated day to be voided, got ${voided.length}`);
+      }
+      if (flags.some((f) => f.outcome === null)) problems.push('a review never closed');
+      if (input.days.filter((d) => d.voided).length !== 1) problems.push('voided day missing');
+    }
     // §5.4: the season's frequency, and never two days running.
     const drawn = Object.keys(data.modifiers).sort();
     if (drawn.length !== 4) problems.push(`expected 4 modifier days, drew ${drawn.length}`);
@@ -479,10 +510,12 @@ async function main(): Promise<boolean> {
     const sentKeys = new Set(queue.map((n) => `${n.user_id} ${n.dedupe_key}`));
     for (const [type, keys] of Object.entries(expectedKeys)) {
       // A sweep removes the rest of a playoff series after that morning's matchup alert went out.
+      // So does a player who leaves after the 8 AM alert: it went out while they were still in.
+      const late = [...playoffDays, ...data.players.flatMap((p) => p.inactive_from ?? [])];
       const extra = (n: { type: string; dedupe_key: string }) =>
-        n.type === 'matchup' && playoffDays.includes(n.dedupe_key.slice('matchup:'.length));
+        n.type === 'matchup' && late.includes(n.dedupe_key.slice('matchup:'.length));
       const got = queue.filter((n) => n.type === type && !extra(n)).length;
-      const wanted = keys.filter((k) => !playoffDays.includes(k.split(':')[1] ?? '')).length;
+      const wanted = keys.filter((k) => !late.includes(k.split(':')[1] ?? '')).length;
       const need = type === 'matchup' ? wanted : keys.length;
       const missing = keys.filter((k) => !sentKeys.has(k)).length;
       if (missing || got !== need) {

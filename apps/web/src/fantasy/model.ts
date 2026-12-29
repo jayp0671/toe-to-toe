@@ -30,8 +30,11 @@ export function scoringInput(data: FantasyData, playerId: string, date: string):
   };
 }
 
-export const liveScore = (data: FantasyData, playerId: string, date: string): DayScore =>
-  scoreDay(scoringInput(data, playerId, date));
+export function liveScore(data: FantasyData, playerId: string, date: string): DayScore {
+  const day = data.days.find((d) => d.playerId === playerId && d.date === date);
+  const score = scoreDay(scoringInput(data, playerId, date));
+  return day?.voided ? { ...score, steps: 0, totalHundredths: 0, breakdown: [] } : score;
+}
 
 export interface Matchup {
   game: Game;
