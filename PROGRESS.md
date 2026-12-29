@@ -107,3 +107,13 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
   and `remote` from the host Deno cache into the edge runtime container and restart it. A season sim
   now takes 8-12 minutes, so run it in the background.
 - Next: Phase 5 (challenges and Journey), in a new session.
+
+## Phase 5 (branch claude/p5-journey)
+
+- P5.1: `challenges.ts` (engine), migration `..._challenges.sql`, `/api/challenge/*`,
+  `_shared/challenges_job.ts`. P5.2: Challenges tab, create flow, detail, Home cards.
+- P5.3: `routes.ts` + `journey.ts`, `pnpm gen:routes`, migration `..._journey.sql`,
+  `/api/journey/start`, Journey screen (MapLibre, SVG fallback). Added `maplibre-gl`.
+- Next: Phase 6 (launch hardening), in a new session.
+- Cloud setup: `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`; the Deno cache copy also needs each
+  npm package's `registry.json`.

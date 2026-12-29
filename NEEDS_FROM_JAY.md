@@ -114,3 +114,32 @@ could land on the wrong day if the hosted runtime is also old. Check this on sta
 No paid services. One new dependency, from the plan's list: `@negrel/webpush` 0.5.0 (JSR).
 
 Fixed on the way: opening a game page could crash (two live-update channels with one name).
+
+## Phase 5 decisions (please review)
+
+| Question                                  | What the code does                                                                       |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Watch metrics in challenges (§7.2 vs §14) | Not built: the Shortcut never sends workouts or calories (§14). Steps and flights only   |
+| Start date                                | Today up to 30 days ahead; 1 to 14 days (both types)                                     |
+| Accepting an invite                       | Until the start date ends in your zone; you can change your answer until then            |
+| Day with no data / voided day             | No data scores 0 steps (penalties apply); a voided day scores 0                          |
+| Race tie                                  | More steps; a full tie means co-winners                                                  |
+| King of the Hill                          | Most crowns, then points, then steps; a fully tied day crowns both; no steps, no crown   |
+| A player leaves the crew                  | Listed last, can't win; crowns already won stay in the history                           |
+| Nobody accepts                            | The challenge ends with no winner                                                        |
+| Commissioner or creator cancelling        | Not built (the plan doesn't ask)                                                         |
+| First Journey route                       | The commissioner picks it, like later ones                                               |
+| Which days move the marker                | Locked days of members, from the start date or join date; miles stay when someone leaves |
+| Next route's start                        | The day the last one finished, so no distance is lost or counted twice                   |
+| A day voided after it moved the marker    | The miles come off; milestones already announced stay                                    |
+| Several cities passed at once             | One push, for the furthest                                                               |
+| Period filters                            | Current members, including today's live distance                                         |
+| Route mileage and city positions          | Rounded road distances I typed in; check any that look off                               |
+
+## Phase 5 manual tests
+
+- [ ] P5.2: create a 3-day Race on your phone; a friend accepts it.
+- [ ] P5.3: on an iPhone, check the Journey map loads OpenFreeMap tiles (they were blocked here, so
+      only the drawn fallback was seen) and the marker sits on the route.
+- [ ] No new keys, secrets or cron jobs. New free dependency from the plan's stack: `maplibre-gl`.
+- [ ] `pnpm e2e` ran on Chromium only here; WebKit runs in CI.
