@@ -103,3 +103,12 @@ export function service() {
     return (text ? JSON.parse(text) : null) as { id: string }[] & { id: string };
   };
 }
+
+/**
+ * Deletes seasons a test made by hand. Their games don't follow the scheduler's calendar, so the
+ * nightly check (and a later `pnpm sim`) would report them as wrong.
+ */
+export async function removeSeasons(ids: string[]): Promise<void> {
+  const api = service();
+  for (const id of ids.splice(0)) await api(`/rest/v1/seasons?id=eq.${id}`, undefined, 'DELETE');
+}

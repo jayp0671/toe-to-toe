@@ -51,3 +51,15 @@ Deno.test('create, preview and join; bad code, already a member, full', async ()
     for (const user of users) await user.remove();
   }
 });
+
+Deno.test('ten wrong invite codes block further tries', async () => {
+  const user = await createTestUser(db);
+  try {
+    for (let i = 0; i < 10; i++)
+      assertEquals((await call(user, 'preview', { invite_code: 'WRONGONE' })).status, 404);
+    assertEquals((await call(user, 'preview', { invite_code: 'WRONGONE' })).status, 429);
+    assertEquals((await call(user, 'join', { invite_code: 'WRONGONE' })).status, 429);
+  } finally {
+    await user.remove();
+  }
+});

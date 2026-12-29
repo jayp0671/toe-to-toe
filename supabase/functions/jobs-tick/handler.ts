@@ -11,7 +11,34 @@ import { runJourneys } from '../_shared/journey_job.ts';
 import { notify, type PushSender } from '../_shared/notify.ts';
 import { loadSeason } from '../_shared/season_data.ts';
 
+/** More than enough passes for a whole bracket; stops a bug from looping forever. */
+const MAX_PASSES = 10;
+
 export async function runTickJob(db: Db): Promise<void> {
+  // One step can open the next (rest days, then each playoff game), so repeat until nothing moves.
+  let before = await seasonProgress(db);
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    await advanceSeasons(db);
+    const after = await seasonProgress(db);
+    if (after === before) break;
+    before = after;
+  }
+  await runChallenges(db);
+  await runJourneys(db);
+}
+
+/** Season statuses and the number of final games: changes whenever a pass moved something. */
+async function seasonProgress(db: Db): Promise<string> {
+  const [seasons, finals] = await Promise.all([
+    db.from('seasons').select('id, status, champion_id').order('id'),
+    db.from('games').select('id', { count: 'exact', head: true }).eq('status', 'final'),
+  ]);
+  if (seasons.error) throw new Error(seasons.error.message);
+  if (finals.error) throw new Error(finals.error.message);
+  return JSON.stringify([seasons.data, finals.count]);
+}
+
+async function advanceSeasons(db: Db): Promise<void> {
   const locked = await db.rpc('tick_days');
   if (locked.error) throw new Error(locked.error.message);
 
@@ -46,8 +73,6 @@ export async function runTickJob(db: Db): Promise<void> {
     if (applied.error) throw new Error(applied.error.message);
   }
   await runPlayoffs(db);
-  await runChallenges(db);
-  await runJourneys(db);
 }
 
 /** Flags newly locked days and closes reviews past their 24 hours (§5.10), before any result. */

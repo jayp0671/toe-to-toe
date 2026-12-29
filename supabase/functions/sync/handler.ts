@@ -33,7 +33,14 @@ import {
   type LocalDate,
 } from '../../../packages/engine/src/index.ts';
 import type { Db } from '../_shared/db.ts';
-import { bearerToken, fail, json, readTextLimited, sha256Hex } from '../_shared/http.ts';
+import {
+  bearerToken,
+  fail,
+  json,
+  serverError,
+  readTextLimited,
+  sha256Hex,
+} from '../_shared/http.ts';
 import { notify, type PushSender } from '../_shared/notify.ts';
 
 export interface SyncDeps {
@@ -65,7 +72,7 @@ export function createSyncHandler({
   shortcutUrl,
   send = null,
 }: SyncDeps): (req: Request) => Promise<Response> {
-  return async (req) => {
+  const handle = async (req: Request): Promise<Response> => {
     if (req.method !== 'POST') return fail(405, 'method_not_allowed', 'Use POST.');
 
     // ---------------------------------------------------------------- auth + rate limit
@@ -249,6 +256,15 @@ export function createSyncHandler({
         })),
     };
     return json(200, body);
+  };
+  return async (req) => {
+    try {
+      return await handle(req);
+    } catch (error) {
+      // The details go to the function log only; the Shortcut shows `message` to the player.
+      console.error('sync failed', error);
+      return serverError();
+    }
   };
 }
 

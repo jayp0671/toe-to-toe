@@ -3,10 +3,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { systemClock } from '../../packages/engine/src/clock.ts';
 import { dayWindow, localDateOf } from '../../packages/engine/src/time.ts';
-import { newEmail, newPlayer, service, syncSteps } from './helpers.ts';
+import { newEmail, newPlayer, removeSeasons, service, syncSteps } from './helpers.ts';
 
 // syncSteps reports America/Halifax, so the whole crew plays there.
 const TZ = 'America/Halifax';
+
+const seasons: string[] = [];
+test.afterEach(() => removeSeasons(seasons));
 
 /** Ana signed in as commissioner of a new crew of four. */
 async function crewOfFour(page: Page) {
@@ -42,6 +45,7 @@ test('sign up with a home zone; settings lock once the season starts', async ({ 
   const { api, crewId, ids } = await crewOfFour(page);
   const month = systemClock.now().plus({ months: 1 }).toFormat('yyyy-MM-01');
   const [season] = await api('/rest/v1/seasons', { crew_id: crewId, month, start_date: month });
+  seasons.push(season!.id);
 
   await page.getByRole('link', { name: 'Fantasy' }).click();
   await expect(page.getByText('Your home zone will be')).toBeVisible();
@@ -81,6 +85,7 @@ test('a sync updates the matchup live, and the crew votes on a flagged day', asy
     bracket_size: 2,
     rosters_locked_at: systemClock.now().toISO(),
   });
+  seasons.push(season!.id);
   const season_id = season!.id;
   await api(
     '/rest/v1/season_players',

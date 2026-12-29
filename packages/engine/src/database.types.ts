@@ -465,6 +465,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"invite_misses": {
+                  Row: {
+                    "at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"journey_days": {
                   Row: {
                     "date": string,"distance_m": number,"journey_id": string,"user_id": string
@@ -1027,6 +1041,12 @@ isOneToOne: false
                            },
 "flag_candidates":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"invite_blocked":
+{ Args: { "p_user_id": string }; Returns: boolean
+                           },
+"invite_miss":
+{ Args: { "p_user_id": string }; Returns: undefined
                            },
 "journey_apply":
 { Args: { "p_completed": boolean,"p_journey_id": string,"p_milestones": Json }; Returns: undefined

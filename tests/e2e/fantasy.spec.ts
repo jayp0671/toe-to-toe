@@ -3,9 +3,12 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { systemClock } from '../../packages/engine/src/clock.ts';
 import { dayWindow, localDateOf } from '../../packages/engine/src/time.ts';
-import { newEmail, newPlayer, service } from './helpers.ts';
+import { newEmail, newPlayer, removeSeasons, service } from './helpers.ts';
 
 const TZ = 'America/New_York';
+
+const seasons: string[] = [];
+test.afterEach(() => removeSeasons(seasons));
 
 test('a matchup goes live, finalizing and final', async ({ page }) => {
   test.setTimeout(90_000);
@@ -45,6 +48,7 @@ test('a matchup goes live, finalizing and final', async ({ page }) => {
     bracket_size: 2,
     rosters_locked_at: systemClock.now().toISO(),
   });
+  seasons.push(season!.id);
   const season_id = season!.id;
   await api(
     '/rest/v1/season_players',

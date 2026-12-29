@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../components/button.tsx';
 import { Field } from '../components/field.tsx';
+import { authError } from './auth-error.ts';
 import { cleanOtpCode } from '../debug/debug-format.ts';
 import { Frame } from '../onboarding/frame.tsx';
 import type { Client } from '../lib/supabase.ts';
@@ -30,7 +31,7 @@ export function SignInScreen({ client }: { client: Client }) {
       options: { shouldCreateUser: true },
     });
     setBusy(false);
-    if (result.error) return setError(result.error.message);
+    if (result.error) return setError(authError(result.error));
     setSentTo(address);
     setWait(RESEND_SECONDS);
   }
@@ -42,7 +43,7 @@ export function SignInScreen({ client }: { client: Client }) {
     setError(undefined);
     const result = await client.auth.verifyOtp({ email: address, token, type: 'email' });
     setBusy(false);
-    if (result.error) setError(result.error.message);
+    if (result.error) setError(authError(result.error));
   }
 
   const submit = (event: FormEvent) => {

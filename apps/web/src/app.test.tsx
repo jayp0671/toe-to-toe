@@ -41,8 +41,8 @@ describe('app shell', () => {
     expect(screen.queryByText(/^Offline/)).toBeNull();
   });
 
-  it('has a component gallery', () => {
+  it('has a component gallery', async () => {
     at('/dev/components');
-    expect(screen.getByRole('heading', { level: 1, name: 'Components' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Components' })).toBeTruthy();
   });
 });

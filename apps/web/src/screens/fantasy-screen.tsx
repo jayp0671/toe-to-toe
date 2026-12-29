@@ -122,7 +122,15 @@ function OneGame({ client, profile, id }: Me & { id: string }) {
   const now = useNow();
   const data = date ? query.data : season.data;
   if (!data)
-    return season.isError ? <EmptyState message="Could not load the game." /> : <Skeleton />;
+    return season.isError ? (
+      <EmptyState
+        message="Could not load the game."
+        actionLabel="Try again"
+        onAction={() => void season.refetch()}
+      />
+    ) : (
+      <Skeleton />
+    );
   const game = data.games.find((g) => g.id === id);
   if (!game || !data.season) return <EmptyState message="That game was not found." />;
   return (

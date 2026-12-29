@@ -63,6 +63,7 @@ import {
   fail,
   json,
   readTextLimited,
+  serverError,
   sha256Hex,
   withCors,
 } from '../_shared/http.ts';
@@ -131,7 +132,13 @@ export function createApiHandler({
   };
   return async (req) => {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
-    return withCors(await handle(req));
+    try {
+      return withCors(await handle(req));
+    } catch (error) {
+      // The details go to the function log only, never to the client.
+      console.error('api failed', error);
+      return withCors(serverError());
+    }
   };
 }
 
@@ -209,16 +216,35 @@ async function createCrew({ db, userId, req }: Ctx): Promise<Response> {
   return json(200, { ok: true, crew_id: data });
 }
 
-async function previewCrew({ db, req }: Ctx): Promise<Response> {
+/** Stops one account from guessing invite codes. Undefined means go ahead. */
+async function inviteLimit(db: Db, userId: string): Promise<Response | undefined> {
+  const { data, error } = await db.rpc('invite_blocked', { p_user_id: userId });
+  if (error) throw new Error(error.message);
+  return data
+    ? fail(429, 'rate_limited', 'Too many wrong codes. Try again in an hour.')
+    : undefined;
+}
+
+async function inviteMiss(db: Db, userId: string): Promise<void> {
+  const { error } = await db.rpc('invite_miss', { p_user_id: userId });
+  if (error) throw new Error(error.message);
+}
+
+async function previewCrew({ db, userId, req }: Ctx): Promise<Response> {
   const input = await body(req, inviteCodeSchema);
   if (!input) return badRequest();
+  const limited = await inviteLimit(db, userId);
+  if (limited) return limited;
   const crew = await db
     .from('crews')
     .select('name, crew_members(status)')
     .eq('invite_code', input.invite_code)
     .maybeSingle();
   if (crew.error) throw new Error(crew.error.message);
-  if (!crew.data) return fail(404, 'bad_code', 'That invite code does not match a crew.');
+  if (!crew.data) {
+    await inviteMiss(db, userId);
+    return fail(404, 'bad_code', 'That invite code does not match a crew.');
+  }
   const members = crew.data.crew_members.filter((m) => m.status === 'active').length;
   return json(200, { ok: true, name: crew.data.name, members });
 }
@@ -226,6 +252,8 @@ async function previewCrew({ db, req }: Ctx): Promise<Response> {
 async function joinCrew({ db, userId, req }: Ctx): Promise<Response> {
   const input = await body(req, inviteCodeSchema);
   if (!input) return badRequest();
+  const limited = await inviteLimit(db, userId);
+  if (limited) return limited;
   const { data, error } = await db.rpc('crew_join', {
     p_user_id: userId,
     p_invite_code: input.invite_code,
@@ -238,6 +266,7 @@ async function joinCrew({ db, userId, req }: Ctx): Promise<Response> {
   const row = data[0];
   if (!row) throw new Error('crew_join returned nothing');
   if (row.result === 'joined') return json(200, { ok: true, crew_id: row.crew_id });
+  if (row.result === 'bad_code') await inviteMiss(db, userId);
   const [status, message] = JOIN_ERRORS[row.result] ?? [500, 'Could not join.'];
   return fail(status, row.result, message);
 }

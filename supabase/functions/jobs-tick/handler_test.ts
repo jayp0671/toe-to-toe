@@ -197,3 +197,13 @@ tickTest('a run after hours of missed runs catches up', async (crew) => {
   );
   assertEquals(crewRows.length, 4);
 });
+
+tickTest('one run long afterwards plays the whole bracket', async (crew) => {
+  const season = await liveSeason(crew, '2027-01-01', '2027-01-10');
+  must(await db.from('seasons').update({ bracket_size: 2 }).eq('id', season).select());
+  await runAt('2027-02-03T12:00:00Z');
+  assertEquals(
+    must(await db.from('seasons').select('status').eq('id', season).single()).status,
+    'final',
+  );
+});

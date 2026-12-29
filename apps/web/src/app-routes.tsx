@@ -1,20 +1,38 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Route, Routes } from 'react-router';
 import { AppLayout } from './components/app-layout.tsx';
-import { DebugPage } from './debug/DebugPage.tsx';
-import { ChallengesScreen } from './screens/challenges-screen.tsx';
-import { ComponentsScreen } from './screens/components-screen.tsx';
-import { AdminScreen } from './screens/admin-screen.tsx';
-import { CommissionerScreen } from './screens/commissioner-screen.tsx';
 import { CrewScreen } from './screens/crew-screen.tsx';
-import { FantasyScreen, GameScreen } from './screens/fantasy-screen.tsx';
-import { JourneyScreen } from './screens/journey-screen.tsx';
 import { JoinScreen } from './screens/join-screen.tsx';
-import { MemberScreen, RecordsScreen } from './screens/history-screens.tsx';
 import { PrivacyScreen } from './screens/privacy-screen.tsx';
 import { SyncSetupScreen } from './screens/sync-setup-screen.tsx';
 import { HomeScreen } from './screens/home-screen.tsx';
 import { ProfileScreen } from './screens/profile-screen.tsx';
+
+// The tabs beyond Home load on demand, so Home starts fast (PLAN: interactive under 2 s).
+const debugPage = () => import('./debug/DebugPage.tsx');
+const DebugPage = lazy(() => debugPage().then((m) => ({ default: m.DebugPage })));
+const challengesScreen = () => import('./screens/challenges-screen.tsx');
+const ChallengesScreen = lazy(() =>
+  challengesScreen().then((m) => ({ default: m.ChallengesScreen })),
+);
+const componentsScreen = () => import('./screens/components-screen.tsx');
+const ComponentsScreen = lazy(() =>
+  componentsScreen().then((m) => ({ default: m.ComponentsScreen })),
+);
+const adminScreen = () => import('./screens/admin-screen.tsx');
+const AdminScreen = lazy(() => adminScreen().then((m) => ({ default: m.AdminScreen })));
+const commissionerScreen = () => import('./screens/commissioner-screen.tsx');
+const CommissionerScreen = lazy(() =>
+  commissionerScreen().then((m) => ({ default: m.CommissionerScreen })),
+);
+const fantasyScreen = () => import('./screens/fantasy-screen.tsx');
+const FantasyScreen = lazy(() => fantasyScreen().then((m) => ({ default: m.FantasyScreen })));
+const GameScreen = lazy(() => fantasyScreen().then((m) => ({ default: m.GameScreen })));
+const journeyScreen = () => import('./screens/journey-screen.tsx');
+const JourneyScreen = lazy(() => journeyScreen().then((m) => ({ default: m.JourneyScreen })));
+const historyScreens = () => import('./screens/history-screens.tsx');
+const MemberScreen = lazy(() => historyScreens().then((m) => ({ default: m.MemberScreen })));
+const RecordsScreen = lazy(() => historyScreens().then((m) => ({ default: m.RecordsScreen })));
 
 type GateType = (props: { children: ReactNode }) => ReactNode;
 
@@ -51,7 +69,14 @@ export function AppRoutes({ Gate = Open }: { Gate?: GateType }) {
         <Route path="dev/components" element={<ComponentsScreen />} />
       </Route>
       <Route path="privacy" element={<PrivacyScreen />} />
-      <Route path="debug" element={<DebugPage />} />
+      <Route
+        path="debug"
+        element={
+          <Suspense>
+            <DebugPage />
+          </Suspense>
+        }
+      />
     </Routes>
   );
 }

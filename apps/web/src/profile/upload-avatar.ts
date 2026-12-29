@@ -26,6 +26,6 @@ export async function uploadAvatar(client: Client, userId: string, file: File): 
   const path = `${userId}/${crypto.randomUUID()}.jpg`;
   const bucket = client.storage.from('avatars');
   const { error } = await bucket.upload(path, blob, { contentType: 'image/jpeg' });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error('Upload failed. Try again.');
   return bucket.getPublicUrl(path).data.publicUrl;
 }
