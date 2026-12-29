@@ -169,3 +169,13 @@ body {
     transition: none !important;
   }
 }
+
+/* Champion confetti; hidden entirely under reduced motion. */
+@keyframes confetti-fall {
+  from {
+    transform: translateY(-10vh) rotate(0deg);
+  }
+  to {
+    transform: translateY(105vh) rotate(540deg);
+  }
+}

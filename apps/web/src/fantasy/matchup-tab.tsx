@@ -25,7 +25,11 @@ export function MatchupTab({ data, userId, now }: Props) {
   const last = games.find((g) => g.date === yesterday);
   const bye = data.byes.some((b) => b.date === today && b.playerId === userId);
   const inSeason = today.slice(0, 7) === data.season.month.slice(0, 7);
-  const rank = data.season.crewGameOn && (todays || bye) ? crewRank(data, userId, today) : null;
+  // No Crew Game in the playoffs (§5.5).
+  const rank =
+    data.season.crewGameOn && ((todays && !todays.seriesId) || bye)
+      ? crewRank(data, userId, today)
+      : null;
   const results = games.filter((g) => g.status === 'final').reverse();
 
   if (!playing) return <EmptyState message="You are not in this season." />;

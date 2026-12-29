@@ -42,7 +42,7 @@ export function GameDetail({ data, game, userId, now }: Props) {
   });
   const value = (i: number, kind: ScoreLineKind) =>
     scores[i]?.breakdown.find((l) => l.kind === kind)?.hundredths;
-  const rank = data.season?.crewGameOn ? crewRank(data, me, game.date) : null;
+  const rank = data.season?.crewGameOn && !game.seriesId ? crewRank(data, me, game.date) : null;
   const synced = ids.map((id) => data.syncedAt[id]).filter((s): s is string => !!s);
   const updated = synced.sort().at(-1);
   const modifier = data.modifiers[game.date];

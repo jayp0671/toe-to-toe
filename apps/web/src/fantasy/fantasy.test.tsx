@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { FantasyData, Game } from './fantasy-data.ts';
+import { BracketTab } from './bracket-tab.tsx';
 import { MatchupTab } from './matchup-tab.tsx';
 import { ScheduleTab } from './schedule-tab.tsx';
 import { StandingsTab } from './standings-tab.tsx';
@@ -105,5 +106,48 @@ describe('Fantasy tab', () => {
     expect(rows[1]?.textContent).toContain('105.00');
     fireEvent.click(screen.getByRole('button', { name: 'Priya' }));
     expect(screen.getByRole('dialog').textContent).toContain('90.00');
+  });
+});
+
+describe('Bracket', () => {
+  it('is labelled as projected before seeding', () => {
+    show(<BracketTab data={data} userId="me" now={NOW} />);
+    expect(screen.getByText(/Projected bracket/)).toBeTruthy();
+    expect(screen.getByText('Priya')).toBeTruthy();
+  });
+
+  it('shows series dots, today’s game and the champion', () => {
+    const series = [
+      {
+        id: 'f',
+        round: 2,
+        a: { seed: 1, playerId: 'me' },
+        b: { seed: 2, playerId: 'priya' },
+        winsA: 1,
+        winsB: 0,
+        winner: null,
+      },
+    ];
+    const live = { ...data, series, games: [game('2027-01-10', { seriesId: 'f' })] };
+    const { rerender } = show(<BracketTab data={live} userId="me" now={NOW} />);
+    expect(screen.queryByText(/Projected/)).toBeNull();
+    expect(screen.getByRole('img', { name: '1 win' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Today’s game' })).toBeTruthy();
+    expect(screen.queryByTestId('confetti')).toBeNull();
+
+    rerender(
+      <MemoryRouter>
+        <BracketTab
+          data={{
+            ...live,
+            season: { ...(data.season as NonNullable<FantasyData['season']>), championId: 'me' },
+          }}
+          userId="me"
+          now={NOW}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Champion')).toBeTruthy();
+    expect(screen.getByTestId('confetti')).toBeTruthy();
   });
 });

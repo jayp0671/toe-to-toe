@@ -114,6 +114,12 @@ test('a matchup goes live, finalizing and final', async ({ page }) => {
     await page.getByText('Standings', { exact: true }).click();
     await expect(page.getByRole('row').nth(1)).toContainText('Ana');
 
+    await page.getByText('Bracket', { exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Final' })).toContainText('Ana');
+    await expect
+      .poll(() => page.evaluate(() => document.body.scrollWidth <= screen.width))
+      .toBe(true);
+
     await page.getByText('Schedule', { exact: true }).click();
     // This one-day season goes straight to a final against Ben, so take the earliest game.
     await page.getByRole('link', { name: 'vs Ben' }).first().click();

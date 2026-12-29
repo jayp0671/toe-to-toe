@@ -18,7 +18,10 @@ export function ScheduleTab({ data, userId, now }: Props) {
   const playoffDays = data.season.bracketSize === 2 ? 3 : 6;
   const games = new Map(myGames(data, userId).map((g) => [g.date, g]));
   const byes = new Set(data.byes.filter((b) => b.playerId === userId).map((b) => b.date));
-  const regular = new Set([...data.games.map((g) => g.date), ...data.byes.map((b) => b.date)]);
+  const regular = new Set([
+    ...data.games.filter((g) => !g.seriesId).map((g) => g.date),
+    ...data.byes.map((b) => b.date),
+  ]);
 
   return (
     <ul aria-label="Schedule" className="rounded-card bg-surface shadow-card flex flex-col p-2">
@@ -27,6 +30,7 @@ export function ScheduleTab({ data, userId, now }: Props) {
         const date = day.toISODate() ?? '';
         const game = games.get(date);
         const off = !regular.has(date);
+        const playoff = i >= (first.daysInMonth ?? 0) - playoffDays;
         let text = byes.has(date) ? 'Bye' : '';
         let result = '';
         if (game) {
@@ -36,7 +40,7 @@ export function ScheduleTab({ data, userId, now }: Props) {
             result = view.helper;
           }
         } else if (off) {
-          text = i >= (first.daysInMonth ?? 0) - playoffDays ? 'Playoffs' : 'Rest';
+          text = playoff ? 'Playoffs' : 'Rest';
         }
         return (
           <li

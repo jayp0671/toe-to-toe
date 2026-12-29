@@ -89,3 +89,4 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - P3.1 done: `playoffs.ts`, `season_apply_playoffs`, champion, Consolation Race entry list. Sim
   (8 players, ET+PT, seed 7) passes with semis Jan 26-28 and final Jan 29-31.
 - Cloud setup: `npm i -g deno@2`; after adding engine files restart Supabase (stop/start).
+- P3.2 done: Bracket sub-tab (projected bracket, series dots, champion, confetti).

@@ -12,6 +12,7 @@ import { MatchupTab } from '../fantasy/matchup-tab.tsx';
 import { ScheduleTab } from '../fantasy/schedule-tab.tsx';
 import { SignupCard } from '../fantasy/signup-card.tsx';
 import { StandingsTab } from '../fantasy/standings-tab.tsx';
+import { BracketTab } from '../fantasy/bracket-tab.tsx';
 import { apiPost } from '../lib/api.ts';
 
 type Me = NonNullable<ReturnType<typeof useMe>>;
@@ -77,6 +78,8 @@ function Fantasy({ client, profile }: Me) {
         <ScheduleTab data={data} userId={profile.id} now={now} />
       ) : tab === 'Standings' ? (
         <StandingsTab data={data} userId={profile.id} />
+      ) : tab === 'Bracket' ? (
+        <BracketTab data={data} userId={profile.id} now={now} />
       ) : (
         <EmptyState message={`${tab} is coming soon.`} />
       )}

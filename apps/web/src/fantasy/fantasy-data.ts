@@ -28,6 +28,18 @@ export interface Game {
   status: 'scheduled' | 'live' | 'finalizing' | 'review' | 'final';
   winner: string | null;
   isForfeit: boolean;
+  /** Set on playoff games. */
+  seriesId?: string | null;
+}
+
+export interface BracketSeries {
+  id: string;
+  round: number;
+  a: { seed: number; playerId: string };
+  b: { seed: number; playerId: string };
+  winsA: number;
+  winsB: number;
+  winner: string | null;
 }
 
 export interface StandingRow {
@@ -56,6 +68,7 @@ export interface Season {
   bracketSize: number | null;
   config: ScoringConfig;
   crewGameOn: boolean;
+  championId?: string | null;
 }
 
 export interface FantasyData {
@@ -65,6 +78,7 @@ export interface FantasyData {
   signup: { id: string; month: string; joined: boolean; players: number } | null;
   players: FantasyPlayer[];
   games: Game[];
+  series?: BracketSeries[];
   byes: { date: string; playerId: string }[];
   standings: StandingRow[];
   /** Days of yesterday, today and any date asked for. */
@@ -104,7 +118,7 @@ async function load(client: Client, userId: string, date?: string): Promise<Fant
   const [seasons, members, synced] = await Promise.all([
     client
       .from('seasons')
-      .select('id, month, status, bracket_size, scoring_config, crew_game_on')
+      .select('id, month, status, bracket_size, scoring_config, crew_game_on, champion_id')
       .eq('crew_id', crewId)
       .order('month', { ascending: false })
       .limit(3)
@@ -133,11 +147,12 @@ async function load(client: Client, userId: string, date?: string): Promise<Fant
   }
   if (!current) return { ...EMPTY, signup };
 
-  const [entries, games, byes, revealed] = await Promise.all([
+  const [entries, games, byes, revealed, series] = await Promise.all([
     client.from('season_players').select('*').eq('season_id', current.id).then(ok),
     client.from('games').select('*').eq('season_id', current.id).order('date').then(ok),
     client.from('byes').select('date, user_id').eq('season_id', current.id).then(ok),
     client.from('revealed_modifiers').select('date, type').eq('season_id', current.id).then(ok),
+    client.from('playoff_series').select('*').eq('season_id', current.id).then(ok),
   ]);
   const users = new Map(members.map((m) => [m.users.id, m]));
   const players = entries.map((entry) => {
@@ -185,6 +200,7 @@ async function load(client: Client, userId: string, date?: string): Promise<Fant
       bracketSize: current.bracket_size,
       config: ScoringConfigSchema.parse(current.scoring_config),
       crewGameOn: current.crew_game_on,
+      championId: current.champion_id,
     },
     signup,
     players,
@@ -198,6 +214,16 @@ async function load(client: Client, userId: string, date?: string): Promise<Fant
       status: g.status,
       winner: g.winner,
       isForfeit: g.is_forfeit,
+      seriesId: g.series_id,
+    })),
+    series: series.map((s) => ({
+      id: s.id,
+      round: s.round,
+      a: { seed: s.seed_a, playerId: s.player_a },
+      b: { seed: s.seed_b, playerId: s.player_b },
+      winsA: s.wins_a,
+      winsB: s.wins_b,
+      winner: s.winner,
     })),
     byes: byes.map((b) => ({ date: b.date, playerId: b.user_id })),
     standings: entries.map((e) => ({
@@ -243,6 +269,7 @@ export function useFantasyData(client: Client, userId: string, date?: string) {
     const channel = client
       .channel(`fantasy-${date ?? 'now'}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'playoff_series' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_stats' }, refresh)
       .subscribe();
     return () => void client.removeChannel(channel);
