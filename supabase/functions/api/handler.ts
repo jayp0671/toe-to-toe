@@ -453,6 +453,7 @@ const CHALLENGE_ERRORS: Record<string, [number, string]> = {
   forbidden: [403, 'You are not in that crew.'],
   bad_dates: [400, 'Pick a start date from today to 30 days ahead, for 1 to 14 days.'],
   bad_invitees: [400, 'Invite at least one person from your crew.'],
+  bad_rules: [400, 'Set a target, or put at least one invited person on the other team.'],
   not_found: [404, 'That challenge was not found.'],
   closed: [409, 'It is too late to change your answer.'],
 };
@@ -478,6 +479,8 @@ async function createChallenge({
     p_start: input.start_date,
     p_days: input.days,
     p_config: input.scoring,
+    p_rules: input.rules,
+    p_team_two: input.team_two,
   });
   if (error) throw new Error(error.message);
   const row = data[0];

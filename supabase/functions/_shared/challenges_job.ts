@@ -1,6 +1,8 @@
-/** jobs-tick: recompute every unfinished Race and King of the Hill from stored days (§7.2). */
+/** jobs-tick: recompute every unfinished challenge from stored days (§7.2). */
 import {
+  ChallengeRulesSchema,
   computeChallenge,
+  personalBaseline,
   ScoringConfigSchema,
   type ChallengeType,
 } from '../../../packages/engine/src/index.ts';
@@ -11,6 +13,9 @@ function rows<T>(result: { data: T; error: { message: string } | null }): NonNul
   return result.data as NonNullable<T>;
 }
 
+const daysBefore = (date: string, days: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+
 export async function runChallenges(db: Db): Promise<void> {
   const left = await db.rpc('challenge_mark_left');
   if (left.error) throw new Error(left.error.message);
@@ -19,7 +24,7 @@ export async function runChallenges(db: Db): Promise<void> {
   const open = rows(
     await db
       .from('challenges')
-      .select('id, type, config, start_date, end_date, status, challenge_entries(*)')
+      .select('id, type, config, rules, start_date, end_date, status, challenge_entries(*)')
       .neq('type', 'consolation')
       .neq('status', 'completed'),
   );
@@ -36,15 +41,35 @@ export async function runChallenges(db: Db): Promise<void> {
         .gte('local_date', challenge.start_date)
         .lte('local_date', challenge.end_date),
     );
+    // Personal Best compares with each player's own 30 days before the start.
+    const history =
+      challenge.type === 'personal_best'
+        ? rows(
+            await db
+              .from('daily_stats')
+              .select('user_id, steps, status')
+              .in(
+                'user_id',
+                accepted.map((e) => e.user_id),
+              )
+              .gte('local_date', daysBefore(challenge.start_date, 30))
+              .lt('local_date', challenge.start_date),
+          ).filter((d) => d.status !== 'voided')
+        : [];
     const result = computeChallenge({
       type: challenge.type as ChallengeType,
       startDate: challenge.start_date,
       endDate: challenge.end_date,
       config: ScoringConfigSchema.parse(challenge.config),
+      rules: ChallengeRulesSchema.parse(challenge.rules),
       entries: accepted.map((e) => ({
         playerId: e.user_id,
         tz: e.home_tz as string,
         leftOn: e.left_on,
+        team: e.team,
+        baseline: personalBaseline(
+          history.filter((d) => d.user_id === e.user_id).map((d) => d.steps),
+        ),
       })),
       days: stored.map((d) => ({
         playerId: d.user_id,

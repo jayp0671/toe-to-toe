@@ -1,6 +1,7 @@
-import { challengeDates } from '@t2t/engine';
+import { CHALLENGE_TYPES, challengeDates, formatPoints } from '@t2t/engine';
 
-export type ChallengeKind = 'race' | 'king_of_the_hill' | 'consolation';
+export type CreatableKind = (typeof CHALLENGE_TYPES)[number];
+export type ChallengeKind = CreatableKind | 'consolation';
 
 export interface ChallengeEntryView {
   userId: string;
@@ -9,6 +10,8 @@ export interface ChallengeEntryView {
   steps: number;
   crowns: number;
   rank: number | null;
+  team?: number | null;
+  lives?: number | null;
 }
 
 export interface Challenge {
@@ -25,12 +28,24 @@ export const KIND_NAMES: Record<ChallengeKind, string> = {
   race: 'Race',
   king_of_the_hill: 'King of the Hill',
   consolation: 'Consolation Race',
+  first_to_x: 'First to X',
+  personal_best: 'Personal Best',
+  team_battle: 'Team Battle',
+  survival: 'Survival',
 };
 
-export const KIND_HELP: Record<'race' | 'king_of_the_hill', string> = {
+export const KIND_HELP: Record<CreatableKind, string> = {
   race: 'Most points over the whole stretch wins.',
   king_of_the_hill: 'The top scorer each day takes the crown. Most crowns wins.',
+  first_to_x: 'First to the step or point target wins.',
+  personal_best: 'Your steps as a % of your own 30-day average. Highest % wins.',
+  team_battle: 'Two teams, combined points.',
+  survival: 'Miss the daily minimum, lose a life. Last one standing wins.',
 };
+
+/** Personal Best scores are percentages, in hundredths like points. */
+export const scoreText = (kind: ChallengeKind, hundredths: number): string =>
+  `${formatPoints(hundredths)}${kind === 'personal_best' ? '%' : ''}`;
 
 export const TABS = ['Active', 'Upcoming', 'Completed'] as const;
 export type Tab = (typeof TABS)[number];

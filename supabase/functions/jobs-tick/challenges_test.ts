@@ -149,3 +149,75 @@ Deno.test('Race and King of the Hill run together and crown the right players', 
     await clearFakeNow(db);
   }
 });
+
+Deno.test('the V1.1 types: target, baseline, teams and lives', async () => {
+  await setFakeNow(db, '2027-04-05T16:00:00Z');
+  const crew = await createTestCrew(db, 3);
+  try {
+    const [ana, ben, cal] = crew.users;
+    const token = await ana!.accessToken();
+    const create = (type: string, extra: Record<string, unknown> = {}) =>
+      call(token, 'challenge/create', {
+        crew_id: crew.id,
+        type,
+        invitees: [ben!.id, cal!.id],
+        start_date: '2027-04-06',
+        days: 2,
+        scoring: DEFAULT_SCORING_CONFIG,
+        ...extra,
+      });
+    assertEquals((await create('first_to_x')).status, 400);
+    assertEquals((await create('team_battle')).status, 400);
+    const ids = [
+      await create('first_to_x', { rules: { target: { unit: 'steps', value: 10_000 } } }),
+      await create('personal_best'),
+      await create('team_battle', { team_two: [ben!.id] }),
+      await create('survival', { rules: { minimumSteps: 6_000, lives: 1 } }),
+    ].map((r) => r.data.challenge_id!);
+    for (const user of [ben!, cal!]) {
+      const theirs = await user.accessToken();
+      for (const challenge_id of ids) {
+        await call(theirs, 'challenge/respond', { challenge_id, accept: true });
+      }
+    }
+    const steps: [string, string, number][] = [
+      // Ana usually walks a little, so 8,000 is a big day for them.
+      [ana!.id, '2027-04-01', 4_000],
+      [ben!.id, '2027-04-01', 20_000],
+      [cal!.id, '2027-04-01', 20_000],
+      [ana!.id, '2027-04-06', 8_000],
+      [ben!.id, '2027-04-06', 12_000],
+      [cal!.id, '2027-04-06', 3_000],
+    ];
+    await db.from('daily_stats').insert(
+      steps.map(([user_id, local_date, n]) => ({
+        user_id,
+        local_date,
+        steps: n,
+        home_tz: 'America/New_York',
+      })),
+    );
+    await setFakeNow(db, '2027-04-09T18:00:00Z');
+    await runTickJob(db);
+    const done = await db.from('challenges').select('id, status, winner').in('id', ids);
+    const winner = (i: number) => done.data!.find((c) => c.id === ids[i])!.winner;
+    assertEquals(
+      done.data!.map((c) => c.status),
+      ['completed', 'completed', 'completed', 'completed'],
+    );
+    assertEquals(winner(0), ben!.id);
+    assertEquals(winner(1), ana!.id);
+    // Ana and Cal against Ben: two days of penalties sink the bigger team.
+    assertEquals(winner(2), ben!.id);
+    const entry = await db
+      .from('challenge_entries')
+      .select('lives')
+      .eq('challenge_id', ids[3]!)
+      .eq('user_id', cal!.id)
+      .single();
+    assertEquals(entry.data?.lives, 0);
+  } finally {
+    await crew.remove();
+    await clearFakeNow(db);
+  }
+});

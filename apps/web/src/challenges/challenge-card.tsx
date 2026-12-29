@@ -1,8 +1,16 @@
-import { Crown, Flag, Trophy } from 'lucide-react';
+import { Crown, Flag, Heart, Target, TrendingUp, Trophy, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import { daysLeft, KIND_NAMES, ordinal, type Challenge } from './model.ts';
 
-const ICONS = { race: Flag, king_of_the_hill: Crown, consolation: Trophy };
+const ICONS = {
+  race: Flag,
+  king_of_the_hill: Crown,
+  consolation: Trophy,
+  first_to_x: Target,
+  personal_best: TrendingUp,
+  team_battle: Users,
+  survival: Heart,
+};
 
 export function ChallengeCard({
   challenge,

@@ -143,6 +143,7 @@ export {
 export {
   CHALLENGE_MAX_DAYS,
   challengeDates,
+  personalBaseline,
   computeChallenge,
   type ChallengeEntry,
   type ChallengeInput,

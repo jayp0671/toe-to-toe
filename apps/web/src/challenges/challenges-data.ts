@@ -34,6 +34,8 @@ async function load(client: Client, userId: string): Promise<ChallengesData> {
         steps: e.steps,
         crowns: e.crowns,
         rank: e.rank,
+        team: e.team,
+        lives: e.lives,
       })),
     })),
   };
