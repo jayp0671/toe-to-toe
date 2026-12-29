@@ -95,3 +95,15 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - P3.4 done: history views, careers, head-to-head, record book, trophies, season archive.
 - P3.5 done: `jobs-invariants` (nightly), `/admin` page. **Phase 3 code is complete**: `pnpm check`,
   e2e (Chromium) and sims for 8, 9 and 10 players to a champion pass. Next: Phase 4 (new session).
+
+## Phase 4 (branch claude/p4-engagement)
+
+- P4.1: `push` function, `notification_queue`, `_shared/notify.ts` (queued by jobs-tick and /sync),
+  `public/push-sw.js`. Needs VAPID secrets (NEEDS_FROM_JAY.md).
+- P4.2: `notifications.ts` (engine, pure); the sim checks matchup, modifier, sync_final and
+  final_result counts. P4.3: modifier badge and sheet. P4.4: `flags.ts`, `day_flags`, Reviews tab.
+- P4.5: comments, reactions, nudges. P4.6: `season.spec.ts`, `/api/test/clock` (test mode only).
+- Local functions: after `db reset`, adding engine files or a new JSR/npm import, copy both `npm`
+  and `remote` from the host Deno cache into the edge runtime container and restart it. A season sim
+  now takes 8-12 minutes, so run it in the background.
+- Next: Phase 5 (challenges and Journey), in a new session.

@@ -74,3 +74,43 @@ could land on the wrong day if the hosted runtime is also old. Check this on sta
       Then open `/admin`. It should show recent cron runs and, after one night, "all pass".
 - [ ] Checkpoint P3.2 on an iPhone: the Bracket tab, champion banner and confetti.
 - [ ] No new dependencies were added in Phase 3.
+
+## Phase 4 keys and secrets
+
+- [ ] VAPID keys, one pair per project: `npx web-push generate-vapid-keys`. Then
+      Supabase → Edge Functions → Secrets: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+      `VAPID_SUBJECT` (`mailto:<your email>`). Put the same public key in the GitHub variable
+      `VAPID_PUBLIC_KEY`. Until the secrets are set, notifications are queued and marked sent
+      without sending.
+- [ ] `CRON_SECRET` (above) also guards the new `push` function. No new cron job is needed.
+- [ ] Phone that subscribed before the keys existed: turn notifications on again in Profile.
+
+## Phase 4 manual tests
+
+- [ ] P4.1: test push to your iPhone (Home Screen app, notifications allowed). Tapping opens Fantasy.
+      `curl -X POST https://<ref>.supabase.co/functions/v1/push -H "CRON_SECRET: <secret>" -d '{"test_user_id":"<your user id>"}'`
+- [ ] P4.5: two phones trade reactions live, and a nudge arrives.
+- [ ] After pushing, check the CI run is green (it runs e2e on WebKit; here only Chromium exists).
+
+## Phase 4 decisions (please review)
+
+| Question                               | What the code does                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------- |
+| "Priya. She's 6-2" copy                | Uses the name instead of a pronoun; the record is head-to-head            |
+| How late a timed alert may still send  | Matchup until 8 PM, 9 AM reminder until noon, evening ones until midnight |
+| "Opponent took the lead"               | Only when the lead changes hands; the day's first lead is silent          |
+| Clinched / eliminated                  | Sent once, only when certain; a possible tie at the line stays undecided  |
+| Challenge and Journey notifications    | Arrive with Phase 5                                                       |
+| 30-day average                         | Days with data in the 30 days before, voided ones excluded                |
+| Flags outside a season                 | None: only days that count in a season go to review                       |
+| Vote changes; "stand" vs no vote       | Can change until close; only void votes count                             |
+| Review window                          | Closes 24 h after the noon lock, even if everyone voted earlier           |
+| Player in two crews with a flagged day | One review, in the earlier season                                         |
+| Voided day elsewhere                   | 0 steps on the leaderboard and in the matchup                             |
+| Nudge limit                            | One per sender and friend per day (sender's zone)                         |
+| Reaction emoji                         | 👏 🔥 😂 😤 👀 💀                                                         |
+| Deleting comments                      | Only your own; no commissioner moderation                                 |
+
+No paid services. One new dependency, from the plan's list: `@negrel/webpush` 0.5.0 (JSR).
+
+Fixed on the way: opening a game page could crash (two live-update channels with one name).

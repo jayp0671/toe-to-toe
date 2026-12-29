@@ -6,7 +6,7 @@ import {
   type ScoringConfig,
 } from '@t2t/engine';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import type { Client } from '../lib/supabase.ts';
 
 export interface FantasyPlayer {
@@ -274,16 +274,18 @@ export function useFantasyData(client: Client, userId: string, date?: string, se
     queryFn: () => load(client, userId, date, seasonId),
   });
 
+  // Unique per caller: a second subscription to the same channel name throws.
+  const instance = useId();
   useEffect(() => {
     const refresh = () => void queries.invalidateQueries({ queryKey: ['fantasy', userId] });
     const channel = client
-      .channel(`fantasy-${date ?? 'now'}-${seasonId ?? ''}`)
+      .channel(`fantasy-${instance}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'playoff_series' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_stats' }, refresh)
       .subscribe();
     return () => void client.removeChannel(channel);
-  }, [client, queries, userId, date, seasonId]);
+  }, [client, queries, userId, instance]);
 
   return query;
 }

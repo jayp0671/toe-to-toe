@@ -37,8 +37,8 @@ describe('push service worker', () => {
     const { self, fire } = load();
     const tap = (url: string) =>
       fire('notificationclick', { notification: { close: () => undefined, data: { url } } });
-    await tap('/fantasy/games/g1');
-    expect(self.clients.openWindow).toHaveBeenLastCalledWith('https://app.test/fantasy/games/g1');
+    await tap('/fantasy/game/g1');
+    expect(self.clients.openWindow).toHaveBeenLastCalledWith('https://app.test/fantasy/game/g1');
     await tap('https://evil.test/x');
     expect(self.clients.openWindow).toHaveBeenLastCalledWith('https://app.test');
   });

@@ -1,35 +1,11 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- rows the test just created */
 import { expect, test } from '@playwright/test';
-import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { systemClock } from '../../packages/engine/src/clock.ts';
 import { dayWindow, localDateOf } from '../../packages/engine/src/time.ts';
-import { newEmail, newPlayer } from './helpers.ts';
+import { newEmail, newPlayer, service } from './helpers.ts';
 
 const TZ = 'America/New_York';
-
-/** Service-role calls to the local stack. */
-function service() {
-  const status = execSync('pnpm exec supabase status -o env', { encoding: 'utf8' });
-  const read = (name: string) => new RegExp(`^${name}="?([^"\\n]*)`, 'm').exec(status)?.[1] ?? '';
-  const key = read('SERVICE_ROLE_KEY');
-  return async (path: string, body: unknown, method = 'POST', headers = {}) => {
-    const res = await fetch(`${read('API_URL')}${path}`, {
-      method,
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=representation',
-        ...headers,
-      },
-      body: JSON.stringify(body),
-    });
-    expect(res.ok, `${path} ${res.status}`).toBe(true);
-    const text = await res.text();
-    return (text ? JSON.parse(text) : null) as { id: string }[] & { id: string };
-  };
-}
 
 test('a matchup goes live, finalizing and final', async ({ page }) => {
   test.setTimeout(90_000);

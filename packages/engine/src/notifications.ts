@@ -161,7 +161,7 @@ export function planNotifications(input: NotifyInput): NotificationPlan {
 
     if (playing && activeOn(me, today)) {
       const game = gameOf(me.id, today);
-      const gameUrl = game ? `/fantasy/games/${game.id}` : '/fantasy';
+      const gameUrl = game ? `/fantasy/game/${game.id}` : '/fantasy';
       const them = game && input.players.find((p) => p.id === (game.a === me.id ? game.b : game.a));
 
       // Open until the evening: a playoff pairing can be decided after 8 AM.
@@ -266,7 +266,7 @@ export function planNotifications(input: NotifyInput): NotificationPlan {
         'final_result',
         `final:${game.id}`,
         `Final: you ${verb} ${them}${score}. You’re ${me.h2h.w}–${me.h2h.l}.`,
-        `/fantasy/games/${game.id}`,
+        `/fantasy/game/${game.id}`,
       );
     }
 
@@ -332,7 +332,7 @@ export function planNotifications(input: NotifyInput): NotificationPlan {
         'lead_change',
         `lead:${game.id}:${iso(now)}`,
         `${leader.name} just took the lead, ${formatPoints(high)} to ${formatPoints(low)}.`,
-        `/fantasy/games/${game.id}`,
+        `/fantasy/game/${game.id}`,
       );
     }
   }

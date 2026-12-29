@@ -19,6 +19,8 @@
  *   POST /api/day/note         {day_id, text}: explain your own flagged day.
  *   POST /api/react            {game_id, emoji or text}: a reaction or one line on a game card.
  *   POST /api/nudge            {to}: a push to a crew member, one per pair per day.
+ *   POST /api/test/clock       {now}: move the fake clock. 404 unless test mode is already on, which it
+ *                              never is in production.
  *   POST /api/account/delete   {confirm: "DELETE"}
  */
 import {
@@ -44,7 +46,7 @@ import {
   reactSchema,
   reviewVoteSchema,
 } from '../../../packages/engine/src/schemas/social.ts';
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { Db } from '../_shared/db.ts';
 import { dispatchDue, type PushSender } from '../_shared/notify.ts';
 import {
@@ -87,6 +89,7 @@ const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/day/note': { POST: dayNote },
   '/react': { POST: react },
   '/nudge': { POST: nudge },
+  '/test/clock': { POST: testClock },
   '/account/delete': { POST: deleteAccount },
 };
 
@@ -170,6 +173,8 @@ function newInviteCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   return [...crypto.getRandomValues(new Uint8Array(8))].map((b) => alphabet[b % 32]).join('');
 }
+
+const testClockSchema = z.object({ now: z.iso.datetime() });
 
 interface Ctx {
   db: Db;
@@ -401,6 +406,17 @@ async function nudge({
     return fail(409, 'already', 'You already nudged them today. Try again tomorrow.');
   if (data !== 'ok') return fail(404, 'not_found', 'They are not in your crew.');
   await dispatchDue(db, send);
+  return json(200, { ok: true });
+}
+
+async function testClock({ db, req }: Ctx): Promise<Response> {
+  const config = await db.from('app_config').select('test_mode').eq('id', true).single();
+  if (config.error) throw new Error(config.error.message);
+  if (!config.data.test_mode) return fail(404, 'not_found', 'No such endpoint.');
+  const input = await body(req, testClockSchema);
+  if (!input) return badRequest();
+  const { error } = await db.from('app_config').update({ fake_now: input.now }).eq('id', true);
+  if (error) throw new Error(error.message);
   return json(200, { ok: true });
 }
 

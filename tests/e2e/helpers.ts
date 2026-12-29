@@ -80,3 +80,26 @@ export async function syncSteps(request: APIRequestContext, key: string): Promis
   });
   expect(res.status()).toBe(200);
 }
+
+/** Service-role calls to the local stack. */
+export function service() {
+  const status = execSync('pnpm exec supabase status -o env', { encoding: 'utf8' });
+  const read = (name: string) => new RegExp(`^${name}="?([^"\\n]*)`, 'm').exec(status)?.[1] ?? '';
+  const key = read('SERVICE_ROLE_KEY');
+  return async (path: string, body?: unknown, method = 'POST', headers = {}) => {
+    const res = await fetch(`${read('API_URL')}${path}`, {
+      method,
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation',
+        ...headers,
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    expect(res.ok, `${path} ${res.status}`).toBe(true);
+    const text = await res.text();
+    return (text ? JSON.parse(text) : null) as { id: string }[] & { id: string };
+  };
+}

@@ -73,7 +73,7 @@ describe('timed notifications fire at local time (§9)', () => {
       dedupeKey: 'matchup:2027-01-10',
       dueAt: '2027-01-10T13:00:00.000Z',
       body: 'Game day: you vs Ben. Ben is 6–2 this month. Lace up.',
-      url: '/fantasy/games/g1',
+      url: '/fantasy/game/g1',
     });
   });
 
