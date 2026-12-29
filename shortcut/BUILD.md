@@ -4,7 +4,17 @@ This is the hand-build guide for the Apple Shortcut that sends Health samples to
 follows `docs/PLAN.md` §12.2 and Appendix A10, and the body it sends is the A5 contract that
 `supabase/functions/sync` accepts. The version lives in `shortcut/VERSION`.
 
-Build it once on your iPhone (about 30 minutes), test it with `shortcut/VERIFY.md`, then share it
+**The normal way to build it is the generator**, which made the Shortcut that works today:
+
+```
+python3 shortcut/generate.py toe.plist --server https://<ref>.supabase.co
+```
+
+Then turn `toe.plist` into an importable file by signing it (Jay used sign.shortcuty.app). It contains no
+sync key; the importer asks for one. `--steps-only` and `--show-reply` make test builds. If this guide
+and `generate.py` disagree, the generator is right.
+
+The rest is the hand-build fallback. Build it once on your iPhone (about 30 minutes), test it with `shortcut/VERIFY.md`, then share it
 with the crew as an iCloud link. Friends never build it; they import it, paste their key and set up
 the automations in `shortcut/AUTOMATIONS.md`.
 
@@ -14,10 +24,11 @@ the automations in `shortcut/AUTOMATIONS.md`.
 
 ## What the Shortcut does (A10)
 
-1. Import question: the sync key (Text).
-2. Start = start of yesterday, phone time.
-3. For Steps, Flights Climbed and Walking + Running Distance: find Health samples whose Start Date
-   is after Start, sorted by Start Date, dropping samples whose Source is Health (manual entries).
+1. Import questions: the sync key and the server address (Text).
+2. For Steps, Flights Climbed and Walking + Running Distance: find Health samples whose Start Date
+   is in the last 2 days, sorted by Start Date. Manual "Health" entries are sent too; the server
+   drops them.
+3. `device_tz` is sent as `unknown` (the `VV` date format came out empty on iOS).
 4. For each sample, build `{s, e, n, src}` with ISO 8601 dates that include the offset.
 5. Build the A5 body and POST it to `/functions/v1/sync` with the key in the `Authorization` header.
 6. If the sync failed, show a notification with the server's message. Otherwise stay silent.
@@ -79,24 +90,16 @@ Shortcuts app → **Shortcuts** tab → **+**. Tap the name at the top → **Ren
 5. **Text** → `1.0` (must equal `shortcut/VERSION`).
 6. **Set Variable** → `Version`, Input: the **Text** from action 5.
 
-### Part 2: the start time (actions 7 to 10)
+### Part 2: the start time
 
-7. **Date** → leave it on **Current Date**.
-8. **Adjust Date** → operation **Subtract**, value `1`, unit **days**, date: **Date** from action 7.
-9. **Adjust Date** → operation **Get Start of Day**, date: **Adjusted Date** from action 8.
-10. **Set Variable** → `Start`, Input: **Adjusted Date** from action 9.
-
-Subtracting a day first and then taking the start of day gives 12:00 AM yesterday in the phone's
-zone, even across a clock change.
+Nothing to add: each Find Health Samples action filters by "is in the last 2 days" itself, so
+actions 7 to 10 don't exist. The numbering below is kept.
 
 ### Part 3: steps (actions 11 to 22)
 
 11. **Find Health Samples** (shows as "Find All Health Samples where…"):
     - Filter 1: **Type** **is** **Steps**.
-    - **Add Filter** → **Start Date** **is after** → select variable **Start**.
-    - **Add Filter** → **Source** **is not** → type `Health`.
-      (If **Source** / **is not** isn't offered, skip this filter and record it in
-      [First-build notes](#first-build-notes). The server drops `Health` samples anyway.)
+    - **Add Filter** → **Start Date** **is in the last** `2` **days**.
     - Make sure the filter mode at the top reads **all** of the following are true.
     - **Sort by** **Start Date**, **Order** **Oldest First**.
     - **Limit** off.
@@ -128,9 +131,8 @@ Same as Part 3. The quickest way: long-press action 11 → **Duplicate**, and th
 then change the copies. Check every token in the copies: each must point at the copy, not at the
 step version.
 
-23. **Find Health Samples** → **Type** **is** **Flights Climbed**, plus the same three settings as
-    action 11 (Start Date is after **Start**, Source is not `Health`, Sort by Start Date, Oldest
-    First, Limit off). Rename to `Flight Samples`.
+23. **Find Health Samples** → **Type** **is** **Flights Climbed**, plus the same settings as
+    action 11 (Start Date in the last 2 days, Sort by Start Date, Oldest First, Limit off). Rename to `Flight Samples`.
 24. **Repeat with Each** → item in **Flight Samples**.
 25. &nbsp;&nbsp;**Get Details of Health Sample** → **Start Date** of **Repeat Item**.
 26. &nbsp;&nbsp;**Format Date** → output of 25, **ISO 8601**, **Include ISO 8601 Time** on. Rename
@@ -150,7 +152,7 @@ step version.
 Health returns distance in your preferred unit (miles or kilometres). The server wants metres, so
 this loop converts.
 
-35. **Find Health Samples** → **Type** **is** **Walking + Running Distance**, plus the same three
+35. **Find Health Samples** → **Type** **is** **Walking + Running Distance**, plus the same
     settings as action 11. Rename to `Distance Samples`.
 36. **Repeat with Each** → item in **Distance Samples**.
 37. &nbsp;&nbsp;**Get Details of Health Sample** → **Start Date** of **Repeat Item**.
@@ -200,13 +202,12 @@ Metrics with no samples (no flights today, say) are left out instead of being se
 71. **End If**
 72. **Format Date** → **Current Date**, **ISO 8601**, **Include ISO 8601 Time** on. Rename to
     `Sent At`.
-73. **Format Date** → **Current Date**, **Date Format** **Custom**, format string `VV`. Rename to
-    `Device TZ`. (`VV` prints the zone name, for example `America/New_York`.)
+73. (Removed: the time zone format came out empty on iOS.)
 74. **Dictionary** → add:
     - **Number** `v` = `1`
     - **Text** `kind` = `samples`
     - **Text** `sent_at` = `Sent At`
-    - **Text** `device_tz` = `Device TZ`
+    - **Text** `device_tz` = `unknown`
     - **Text** `shortcut_version` = `Version` (Text, never Number: a Number turns `1.0` into `1`)
 75. **Set Dictionary Value** → set `metrics` to **Metrics** in the **Dictionary** from 74. Rename the
     output to `Body`.
@@ -256,7 +257,9 @@ This is what makes each friend paste their own key when they add the Shortcut.
 3. Pick the **Text** in action 1.
 4. Question: `Paste your sync key from Toe to Toe (Profile → Sync setup).`
 5. Default Answer: leave it empty.
-6. Tap **Done**.
+6. **Add Question** again for the **Text** in action 3 (the server address); set its Default Answer
+   to the server address so friends can just continue.
+7. Tap **Done**.
 
 When someone imports the Shortcut, iOS asks this question and puts the answer into action 1.
 
@@ -286,8 +289,6 @@ In the same details screen:
      "days": [{ "date": "2027-01-10", "steps": 10431, "points": 104.31, "status": "live" }]
    }
    ```
-
-   (`points` comes from a placeholder formula until real scoring lands in P2.1.)
 
 ## Responses and what to do
 
@@ -364,10 +365,7 @@ delivers; share again to get a new link.
 
 Fill these in on the first build (P0.6 manual step) and commit the changes.
 
-- [ ] **Source is not Health** filter available in **Find Health Samples**? (yes / no; real label: ___)
-      If not, the Shortcut sends manual entries and the server drops them (`ignored.manual` counts them).
 - [ ] **Format Date** ISO 8601 output example (should end in an offset like `-05:00`): ___
-- [ ] **Format Date** custom `VV` output: ___
 - [ ] Distance **Unit** values seen: ___
 - [ ] **Request Body File** with a Dictionary accepted (no "not valid JSON")? ___
 - [ ] Import-question menu path on this iOS version: ___

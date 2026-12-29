@@ -4,5 +4,5 @@
     "types": ["node"],
     "lib": ["ES2023", "DOM"]
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "../tests/e2e/*.ts", "../playwright.config.ts"]
 }

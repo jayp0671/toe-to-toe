@@ -9,3 +9,4 @@ supabase/.branches
 packages/engine/src/database.types.ts
 *.sql
 .claude/
+apps/web/brand/splash-links.html

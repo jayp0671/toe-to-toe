@@ -14,16 +14,17 @@ Build prompts: [docs/PROMPTS.md](docs/PROMPTS.md). Working rules for Claude Code
 
 ## Scripts
 
-| Command                                                                  | What it does                                                  |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| `pnpm dev`                                                               | Local Supabase + web app with hot reload                      |
-| `pnpm db:reset`                                                          | Rebuild the local database from migrations and seed           |
-| `pnpm test` / `pnpm test:engine`                                         | Vitest unit tests                                             |
-| `pnpm test:db`                                                           | pgTAP database tests (needs local Supabase running)           |
-| `pnpm test:functions`                                                    | Deno tests for Edge Functions                                 |
-| `pnpm check`                                                             | lint + typecheck + test + test:db + test:functions (pre-push) |
-| `pnpm gen:types`                                                         | Regenerate DB types after a migration                         |
-| `pnpm sim`, `e2e`, `smoke`, `sync-report`, `restore-drill`, `gen:routes` | Not implemented yet                                           |
+| Command                                                    | What it does                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                                                 | Local Supabase + web app with hot reload                      |
+| `pnpm db:reset`                                            | Rebuild the local database from migrations and seed           |
+| `pnpm test` / `pnpm test:engine`                           | Vitest unit tests                                             |
+| `pnpm test:db`                                             | pgTAP database tests (needs local Supabase running)           |
+| `pnpm test:functions`                                      | Deno tests for Edge Functions                                 |
+| `pnpm check`                                               | lint + typecheck + test + test:db + test:functions (pre-push) |
+| `pnpm gen:types`                                           | Regenerate DB types after a migration                         |
+| `pnpm sim` / `pnpm e2e`                                    | Simulated season and browser tests                            |
+| `pnpm smoke`, `sync-report`, `restore-drill`, `gen:routes` | Deployed checks, sync report, backup drill, map routes        |
 
 ## Layout
 

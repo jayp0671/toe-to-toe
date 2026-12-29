@@ -1,20 +1,20 @@
-# Deploys (docs/PLAN.md Appendix A4, A9, A12). Setup steps for Jay: docs/STAGING.md.
-#   Push to main -> staging: migrations (supabase db push) -> Edge Functions -> web app to the
-#   Cloudflare Pages "staging" branch alias (a preview deployment).
-# Production (tag v*.*.*) and the smoke test after each deploy arrive with P1.7.
+# Deploys (docs/PLAN.md Appendix A4, A9, A12). Setup steps: docs/STAGING.md, docs/PRODUCTION.md.
+#   Push to main -> staging; tag v*.*.* -> production. Each: migrations (supabase db push) ->
+#   Edge Functions -> web app to Cloudflare Pages -> smoke test.
 #
-# Every value comes from the GitHub "staging" environment: secrets for the private ones, variables
-# for the public ones. Until they all exist the deploy is skipped with a notice instead of failing.
+# Every value comes from the GitHub environment of the same name: secrets for the private ones,
+# variables for the public ones. Until they all exist the deploy is skipped with a notice.
 name: deploy
 
 on:
   push:
     branches: [main]
+    tags: ['v*.*.*']
   workflow_dispatch:
 
-# One staging deploy at a time; a newer push waits rather than cancelling a half-applied deploy.
+# One deploy per environment at a time; a newer push waits rather than cancelling a half-applied deploy.
 concurrency:
-  group: deploy-staging
+  group: deploy-${{ github.ref_type == 'tag' && 'production' || 'staging' }}
   cancel-in-progress: false
 
 permissions:
@@ -23,7 +23,7 @@ permissions:
 jobs:
   preflight:
     runs-on: ubuntu-latest
-    environment: staging
+    environment: ${{ github.ref_type == 'tag' && 'production' || 'staging' }}
     outputs:
       ready: ${{ steps.check.outputs.ready }}
     steps:
@@ -43,19 +43,19 @@ jobs:
             if [ -z "${!name}" ]; then missing+=("$name"); fi
           done
           if [ ${#missing[@]} -gt 0 ]; then
-            echo "::notice title=Staging deploy skipped::Missing in the GitHub 'staging' environment: ${missing[*]}. See docs/STAGING.md."
+            echo "::notice title=Deploy skipped::Missing in the GitHub environment: ${missing[*]}. See docs/STAGING.md and docs/PRODUCTION.md."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-  deploy-staging:
+  deploy:
     needs: preflight
     if: needs.preflight.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
-      name: staging
+      name: ${{ github.ref_type == 'tag' && 'production' || 'staging' }}
       url: ${{ steps.pages.outputs.url }}
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -75,7 +75,7 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Apply migrations to t2t-staging
+      - name: Apply migrations
         run: supabase db push --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --yes
 
       # Uses supabase/config.jsonc for per-function settings (sync has verify_jwt off: the sync key
@@ -87,18 +87,39 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
+          VITE_SHORTCUT_URL: ${{ vars.SHORTCUT_URL }}
         run: pnpm build
 
-      # Deploying to a non-production branch name gives the stable preview alias
-      # https://staging.<project>.pages.dev. Production (branch main) is reserved for tags (P1.7).
-      - name: Deploy web app to Cloudflare Pages (staging)
+      # The "staging" branch name gives the stable preview alias https://staging.<project>.pages.dev.
+      # Branch main is the Pages production branch, deployed only from tags.
+      - name: Deploy web app to Cloudflare Pages
         id: pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          BRANCH: ${{ github.ref_type == 'tag' && 'main' || 'staging' }}
         run: |
           npx --yes wrangler@4.168.0 pages deploy apps/web/dist \
-            --project-name="$CLOUDFLARE_PAGES_PROJECT" --branch=staging \
+            --project-name="$CLOUDFLARE_PAGES_PROJECT" --branch="$BRANCH" \
             --commit-hash="$GITHUB_SHA" --commit-dirty=true
-          echo "url=https://staging.${CLOUDFLARE_PAGES_PROJECT}.pages.dev" >> "$GITHUB_OUTPUT"
+          if [ "$BRANCH" = main ]; then host="${CLOUDFLARE_PAGES_PROJECT}.pages.dev"
+          else host="staging.${CLOUDFLARE_PAGES_PROJECT}.pages.dev"; fi
+          echo "url=https://$host" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test
+        env:
+          TARGET: ${{ github.ref_type == 'tag' && 'prod' || 'staging' }}
+          APP_URL: ${{ steps.pages.outputs.url }}
+          API_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+          SMOKE_SYNC_KEY: ${{ secrets.SMOKE_SYNC_KEY }}
+          ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SMOKE_SYNC_KEY" ]; then
+            echo "::notice title=Smoke skipped::SMOKE_SYNC_KEY is not set."; exit 0
+          fi
+          prefix=${TARGET^^}
+          env "${prefix}_APP_URL=$APP_URL" "${prefix}_SUPABASE_URL=$API_URL" \
+            "${prefix}_SMOKE_SYNC_KEY=$SMOKE_SYNC_KEY" \
+            "${prefix}_SUPABASE_ANON_KEY=$ANON_KEY" pnpm smoke --env "$TARGET"
