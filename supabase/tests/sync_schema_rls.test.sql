@@ -33,7 +33,7 @@ select columns_are('public', 'hours',
   'hours has the §13 fields');
 select columns_are('public', 'daily_stats',
   array['id', 'user_id', 'local_date', 'home_tz', 'steps', 'flights', 'distance_m', 'sources',
-        'status', 'locked_at', 'flags', 'note'],
+        'status', 'locked_at', 'flags', 'note', 'flag_checked'],
   'daily_stats has the §13 fields');
 select columns_are('public', 'audit_log',
   array['id', 'season_id', 'actor', 'action', 'before', 'after', 'at'],
