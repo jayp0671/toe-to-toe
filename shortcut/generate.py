@@ -187,10 +187,12 @@ add("notification", WFNotificationActionTitle="Toe to Toe Sync",
 end_if(has_message)
 end_if(failed)
 
+# A copy built with --server offers that address as the answer, so friends only paste their key.
 questions = [{"ActionIndex": index, "Category": "Parameter", "ParameterKey": "WFTextActionText",
-              "DefaultValue": "", "Text": question} for index, question in (
-    (0, "Paste your sync key."),
-    (2, "Paste the server address (https://....supabase.co, no slash at the end)."))]
+              "DefaultValue": default, "Text": question} for index, default, question in (
+    (0, "", "Paste your sync key."),
+    (2, option("--server"),
+     "Server address (https://....supabase.co, no slash at the end)."))]
 
 with open(sys.argv[1], "wb") as out:
     plistlib.dump({

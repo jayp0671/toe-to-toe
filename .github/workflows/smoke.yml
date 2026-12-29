@@ -36,10 +36,12 @@ jobs:
           TARGET: ${{ matrix.target }}
           APP_URL: https://${{ matrix.host_prefix }}${{ vars.CLOUDFLARE_PAGES_PROJECT }}.pages.dev
           API_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+          ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: |
           if [ -z "$SMOKE_SYNC_KEY" ]; then
             echo "::notice title=Smoke skipped::SMOKE_SYNC_KEY is not set."; exit 0
           fi
           prefix=${TARGET^^}
           env "${prefix}_APP_URL=$APP_URL" "${prefix}_SUPABASE_URL=$API_URL" \
-            "${prefix}_SMOKE_SYNC_KEY=$SMOKE_SYNC_KEY" pnpm smoke --env "$TARGET"
+            "${prefix}_SMOKE_SYNC_KEY=$SMOKE_SYNC_KEY" \
+            "${prefix}_SUPABASE_ANON_KEY=$ANON_KEY" pnpm smoke --env "$TARGET"

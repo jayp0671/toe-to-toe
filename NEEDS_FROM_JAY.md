@@ -1,145 +1,120 @@
 # Needs from Jay
 
-Append, don't overwrite. Never paste a secret into this repo.
+All the code is written. Work through this in order. Never paste a secret into this repo.
 
-## Accounts, keys and secrets
+**Deadline:** the January season needs production live and at least 4 sign-ups before **Dec 31,
+8 PM** (crew time). If you miss it, the first season is February. Starting a season mid-month is not
+built.
 
-- [ ] Phase 1 production setup: follow `docs/PRODUCTION.md` (prod Supabase project, GitHub
-      `production` environment, backups repo and token, age key, smoke user, failure emails).
-- [ ] GitHub variables `VAPID_PUBLIC_KEY` and `SHORTCUT_URL` (staging and production). Keep the VAPID
-      private keys in your password manager.
-- [ ] `CRON_SECRET` function secret plus Vault `project_url` and `cron_secret`, per project
-      (`docs/STAGING.md`, "Cron jobs"). Without them no season opens, locks or scores.
+## 1. Accounts
 
-## Manual tests
+Staging (Supabase, Cloudflare Pages, GitHub `staging` environment, Gmail SMTP) is already set up.
 
-- [ ] On-iPhone parts of checkpoints P1.1–P1.7; the Phase 0 7-day phone test (skipped).
-- [ ] P2.7: 3-day run on staging with 4 accounts on real phones.
+- [ ] Supabase project `t2t-prod`, free plan (`docs/PRODUCTION.md` §1). Same email templates and SMTP
+      as staging.
+- [ ] GitHub environment `production` (`docs/PRODUCTION.md` §2).
+- [ ] Private repo `toe-to-toe-backups` and a fine-grained token for it (§3).
 
-## Check before launch: Vancouver time zone
+## 2. Keys and secrets
 
-The local Edge Functions runtime has old time zone data (Vancouver shows as UTC-8 in January; it
-should be UTC-7). Game scoring now takes the local hour from Postgres, so results are right. `/sync`
-still splits days with the runtime's data, so a Vancouver player's steps between 11 PM and midnight
-could land on the wrong day if the hosted runtime is also old. Check this on staging.
+Do each for **both** staging and production, with different values.
 
-## Decisions I made (please review)
+| What                                          | How to make it                        | Where it goes                                                                                                    |
+| --------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_ACCESS_TOKEN`                       | supabase.com/dashboard/account/tokens | GitHub secret                                                                                                    |
+| `SUPABASE_DB_PASSWORD`                        | set when you create the project       | GitHub secret                                                                                                    |
+| `CLOUDFLARE_API_TOKEN`                        | Cloudflare token, "Pages: Edit" only  | GitHub secret                                                                                                    |
+| `SUPABASE_PROJECT_REF`, `SUPABASE_ANON_KEY`   | Project Settings                      | GitHub variables                                                                                                 |
+| `CLOUDFLARE_ACCOUNT_ID`, `..._PAGES_PROJECT`  | Cloudflare dashboard                  | GitHub variables                                                                                                 |
+| VAPID key pair                                | `npx web-push generate-vapid-keys`    | Public: GitHub variable `VAPID_PUBLIC_KEY`. Both, plus `VAPID_SUBJECT` (`mailto:you`): Supabase function secrets |
+| `CRON_SECRET`                                 | `openssl rand -hex 32`                | Supabase function secret, and Vault (`docs/STAGING.md`, "Cron jobs")                                             |
+| `SMOKE_SYNC_KEY`                              | `openssl rand -hex 32`                | GitHub secret, then the smoke user SQL (`docs/PRODUCTION.md` §5)                                                 |
+| `SHORTCUT_URL`                                | the Shortcut's iCloud link (step 3)   | GitHub variable and Supabase function secret                                                                     |
+| `PROD_DB_URL` (production only)               | Supabase → Connect → Session pooler   | GitHub secret                                                                                                    |
+| `BACKUP_AGE_PUBLIC_KEY`, `BACKUPS_REPO_TOKEN` | `age-keygen`; the token from step 1   | GitHub secrets (keep the age private key in your password manager)                                               |
 
-| Question                                         | What the code does                                               |
-| ------------------------------------------------ | ---------------------------------------------------------------- |
-| 10K Jackpot when the bonus was changed           | Always +10.00                                                    |
-| Pure Steps and flight points                     | Flights don't score                                              |
-| Half-hour zones: an hour straddling 8 PM or 9 AM | The hour's local start time decides                              |
-| Streak                                           | Head-to-head games only                                          |
-| Forfeit and Points Against                       | Adds nothing                                                     |
-| Game between two players who both left           | No result                                                        |
-| Leaving mid-season                               | Days already ended in your zone stand; today onward is forfeited |
-| Repeat modifier types in a season                | Allowed                                                          |
-| 5 players with exactly 7 regular days left       | No short season; starts on the 1st                               |
+Without `CRON_SECRET` and the two Vault values, no season opens, locks or scores.
 
-## Not built
+## 3. Merge, deploy, Shortcut
 
-- How a mid-month first season starts (who triggers it, when sign-ups lock). The plan doesn't say.
-- Commissioner settings screen (the `/api/admin/settings` endpoint exists), remove player, cancel
-  season.
-- I added a small Join / Withdraw card on the Fantasy tab so people can sign up.
-
-## Phase 3 decisions (please review)
-
-| Question                                                    | What the code does                                                                 |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Someone leaves during the rest day(s)                       | Next eligible player takes the seed                                                |
-| Leaving during playoffs, game days already ended            | Those games stand; then the opponent advances                                      |
-| Both players in a series leave                              | Nobody advances; the other semifinal winner is champion, or no champion            |
-| Modifiers in playoffs (when the commissioner turns them on) | Drawn from the same per-season count, over regular + playoff days                  |
-| Consolation Race tie                                        | More steps, then better regular-season rank; leavers can't win                     |
-| When a season is "final"                                    | Once the champion is decided and every Consolation Race day is locked              |
-| Remove player                                               | Removes from the season only, not the crew; before the lock they can sign up again |
-| Cancel season                                               | Allowed until a champion is decided; sign-ups for that month don't reopen          |
-| "Short-season start" setting                                | Not on the commissioner screen (mid-month first season still not built)            |
-| Career "all-time record"                                    | Regular season; playoff record is shown separately. Cancelled seasons don't count  |
-| Average, best and worst game                                | Head-to-head games only (not byes)                                                 |
-| Crew Game MVP                                               | Best Crew record of a finished season, then more points; active players only       |
-| 7-day 10K streak badge                                      | Once per player, dated on the seventh day; season days only                        |
-| Tied record                                                 | The earliest holder keeps it                                                       |
-| P3.4 snapshot test                                          | Uses two hand-built seasons in pgTAP, not a sim seed                               |
-| Admin flag                                                  | A separate `app_admins` table that no client can write                             |
-| Nightly check of a season with a deleted account            | Skipped: the deleted hours make a recompute impossible                             |
-| Admin "sync errors" column                                  | Not shown: rejected syncs aren't stored                                            |
-
-## Phase 3 setup and manual tests
-
-- [ ] Make yourself admin, per project, in the Supabase SQL editor:
+- [ ] Open a PR from `claude/p6-launch` to `main` (it holds every phase; `main` only has Phase 0).
+      Merge it when CI is green. That deploys staging.
+- [ ] `git tag v1.0.0 && git push origin v1.0.0`. That deploys production.
+- [ ] Production Shortcut: `python3 shortcut/generate.py toe.plist --server https://<prod ref>.supabase.co`,
+      sign it as before, import it, share its iCloud link. Set `SHORTCUT_URL`, then re-run the deploy.
+      Never share a copy built with `--key`.
+- [ ] Make yourself admin in the prod SQL editor:
       `insert into public.app_admins select id from public.users where username = '<yours>';`
-      Then open `/admin`. It should show recent cron runs and, after one night, "all pass".
-- [ ] Checkpoint P3.2 on an iPhone: the Bracket tab, champion banner and confetti.
-- [ ] No new dependencies were added in Phase 3.
+- [ ] Turn on GitHub failure emails (§6). Run Actions → backup once, then `pnpm restore-drill <file>`.
 
-## Phase 4 keys and secrets
+## 4. Manual tests (skipped so far)
 
-- [ ] VAPID keys, one pair per project: `npx web-push generate-vapid-keys`. Then
-      Supabase → Edge Functions → Secrets: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
-      `VAPID_SUBJECT` (`mailto:<your email>`). Put the same public key in the GitHub variable
-      `VAPID_PUBLIC_KEY`. Until the secrets are set, notifications are queued and marked sent
-      without sending.
-- [ ] `CRON_SECRET` (above) also guards the new `push` function. No new cron job is needed.
-- [ ] Phone that subscribed before the keys existed: turn notifications on again in Profile.
+- [ ] **Vancouver time zone (do this first).** The local functions runtime has old time zone data
+      (UTC-8 in January instead of UTC-7). Scoring is right, but `/sync` could put a Vancouver
+      player's 11 PM to midnight steps on the wrong day if the hosted runtime is also old.
+- [ ] Phones: sign in, onboarding, install to Home Screen, one sync, steps match Health.
+- [ ] Test push:
+      `curl -X POST https://<ref>.supabase.co/functions/v1/push -H "CRON_SECRET: <secret>" -d '{"test_user_id":"<id>"}'`
+- [ ] 3-day season on staging with 4 accounts; Bracket tab; reactions and a nudge between two phones.
+- [ ] A 3-day Race challenge; the Journey map loads tiles and the marker sits on the route.
+- [ ] `/admin` shows cron runs, and "all pass" the next day. Prod smoke green for 24 h.
+- [ ] Home tab loads in under 2 s on a phone over 4G. (Only the sign-in page was measured:
+      Lighthouse performance 96, accessibility 100.)
+- [ ] Each player: iOS 17+, notifications allowed, 2+ Shortcut automations, right home zone, synced
+      before the season starts. Share "How scoring works" and tell one person how to report a problem.
+- [ ] Never done: the 7-day phone test and the WebKit run of this branch (CI runs WebKit on the PR).
 
-## Phase 4 manual tests
+## 5. Decisions to review
 
-- [ ] P4.1: test push to your iPhone (Home Screen app, notifications allowed). Tapping opens Fantasy.
-      `curl -X POST https://<ref>.supabase.co/functions/v1/push -H "CRON_SECRET: <secret>" -d '{"test_user_id":"<your user id>"}'`
-- [ ] P4.5: two phones trade reactions live, and a nudge arrives.
-- [x] CI is green on this branch (includes the e2e suite on WebKit).
+I chose these where the plan didn't say. Tell me any you want changed.
 
-## Phase 4 decisions (please review)
+**New in Phase 6**
 
-| Question                               | What the code does                                                        |
-| -------------------------------------- | ------------------------------------------------------------------------- |
-| "Priya. She's 6-2" copy                | Uses the name instead of a pronoun; the record is head-to-head            |
-| How late a timed alert may still send  | Matchup until 8 PM, 9 AM reminder until noon, evening ones until midnight |
-| "Opponent took the lead"               | Only when the lead changes hands; the day's first lead is silent          |
-| Clinched / eliminated                  | Sent once, only when certain; a possible tie at the line stays undecided  |
-| Challenge and Journey notifications    | Arrive with Phase 5                                                       |
-| 30-day average                         | Days with data in the 30 days before, voided ones excluded                |
-| Flags outside a season                 | None: only days that count in a season go to review                       |
-| Vote changes; "stand" vs no vote       | Can change until close; only void votes count                             |
-| Review window                          | Closes 24 h after the noon lock, even if everyone voted earlier           |
-| Player in two crews with a flagged day | One review, in the earlier season                                         |
-| Voided day elsewhere                   | 0 steps on the leaderboard and in the matchup                             |
-| Nudge limit                            | One per sender and friend per day (sender's zone)                         |
-| Reaction emoji                         | 👏 🔥 😂 😤 👀 💀                                                         |
-| Deleting comments                      | Only your own; no commissioner moderation                                 |
+- 10 wrong invite codes in an hour blocks that account's code entry for an hour.
+- One jobs run now plays through everything that's due, including a whole missed playoff.
+- Some light-theme colors from the plan (win, warning, opponent) are slightly under the AA contrast
+  the plan also asks for when used as small text. I left the plan's colors.
 
-No paid services. One new dependency, from the plan's list: `@negrel/webpush` 0.5.0 (JSR).
+**Scoring and seasons**
 
-Fixed on the way: opening a game page could crash (two live-update channels with one name).
+- A changed bonus still leaves the 10K Jackpot at +10.00. Pure Steps: flights don't score.
+- Half-hour zones: an hour crossing 8 PM or 9 AM counts by its local start time.
+- Streaks count head-to-head only. A forfeit adds nothing to Points Against. A game between two
+  players who left has no result.
+- Leaving mid-season: days already ended stand, today onward is forfeited.
+- Modifier types may repeat in a season. In playoffs they come from the same per-season count.
+- 5 players with exactly 7 regular days left: no short season, start on the 1st.
+- Not built: mid-month first season and its setting.
 
-## Phase 5 decisions (please review)
+**Playoffs and history**
 
-| Question                                  | What the code does                                                                       |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Watch metrics in challenges (§7.2 vs §14) | Not built: the Shortcut never sends workouts or calories (§14). Steps and flights only   |
-| Start date                                | Today up to 30 days ahead; 1 to 14 days (both types)                                     |
-| Accepting an invite                       | Until the start date ends in your zone; you can change your answer until then            |
-| Day with no data / voided day             | No data scores 0 steps (penalties apply); a voided day scores 0                          |
-| Race tie                                  | More steps; a full tie means co-winners                                                  |
-| King of the Hill                          | Most crowns, then points, then steps; a fully tied day crowns both; no steps, no crown   |
-| A player leaves the crew                  | Listed last, can't win; crowns already won stay in the history                           |
-| Nobody accepts                            | The challenge ends with no winner                                                        |
-| Commissioner or creator cancelling        | Not built (the plan doesn't ask)                                                         |
-| First Journey route                       | The commissioner picks it, like later ones                                               |
-| Which days move the marker                | Locked days of members, from the start date or join date; miles stay when someone leaves |
-| Next route's start                        | The day the last one finished, so no distance is lost or counted twice                   |
-| A day voided after it moved the marker    | The miles come off; milestones already announced stay                                    |
-| Several cities passed at once             | One push, for the furthest                                                               |
-| Period filters                            | Current members, including today's live distance                                         |
-| Route mileage and city positions          | Rounded road distances I typed in; check any that look off                               |
+- Someone leaving during rest days: the next eligible player takes the seed. During playoffs, ended
+  days stand, then the opponent advances. Both leave: nobody advances.
+- Consolation tie: more steps, then regular-season rank. A season is final once the champion is
+  decided and every Consolation day is locked.
+- Remove player removes from the season only. Cancel is allowed until there is a champion; sign-ups
+  don't reopen.
+- Career record is the regular season; cancelled seasons don't count. Best/average/worst use
+  head-to-head games. Crew MVP: best Crew record, then points. 7-day 10K badge: once. Tied record:
+  earliest holder.
+- Seasons with a deleted account skip the nightly check. Admin table has no "sync errors" column.
 
-## Phase 5 manual tests
+**Alerts, reviews, social**
 
-- [ ] P5.2: create a 3-day Race on your phone; a friend accepts it.
-- [ ] P5.3: on an iPhone, check the Journey map loads OpenFreeMap tiles (they were blocked here, so
-      only the drawn fallback was seen) and the marker sits on the route.
-- [ ] No new keys, secrets or cron jobs. New free dependency from the plan's stack: `maplibre-gl`.
-- [ ] `pnpm e2e` ran on Chromium only here; WebKit runs in CI.
+- Matchup alert may send until 8 PM, 9 AM reminder until noon, evening ones until midnight. "Took the
+  lead" only on a real lead change. Clinched/eliminated only when certain. Copy uses names, not
+  pronouns.
+- 30-day average ignores voided days. No flags outside a season. Votes can change until the window
+  closes (24 h after noon lock). Two crews, one flagged day: one review. A voided day is 0 steps
+  everywhere.
+- One nudge per friend per day. Reactions: 👏 🔥 😂 😤 👀 💀. You delete only your own comments.
+
+**Challenges and Journey**
+
+- No Watch metrics (the Shortcut sends steps, flights, distance only).
+- Start today to 30 days ahead, 1 to 14 days. Answer until the start date ends.
+- No data or voided day scores 0. Race tie: more steps, then co-winners. King of the Hill: crowns,
+  points, steps. A player who leaves can't win. Nobody accepts: no winner. No cancel button.
+- Commissioner picks every route. Locked days move the marker; miles stay if someone leaves; a later
+  void removes miles but keeps announced milestones; one push for the furthest city passed.
+- Route mileages are rounded figures I typed in. Check any that look off.

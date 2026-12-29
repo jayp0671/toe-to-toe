@@ -117,3 +117,11 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - Next: Phase 6 (launch hardening), in a new session.
 - Cloud setup: `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`; the Deno cache copy also needs each
   npm package's `registry.json`.
+
+## Phase 6 (branch claude/p6-launch)
+
+- P6.1 code done. Fixed: one jobs-tick run now catches up a whole bracket (the "playoff games differ"
+  report was that plus e2e seasons left behind; e2e now deletes them). Added: RLS audit pgTAP,
+  invite-code limit, plain 500 errors, error boundary, lazy screens, prod fake-clock smoke check.
+  Shortcut guide now matches `generate.py`. Lighthouse (sign-in page): 96 / 100.
+- What's left is Jay's: `NEEDS_FROM_JAY.md` (accounts, secrets, merge, deploy, phone tests).

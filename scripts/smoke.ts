@@ -52,3 +52,20 @@ await check('sync', `${api}/functions/v1/sync`, '"ok":true', {
     metrics: {},
   }),
 });
+
+// Production must never run on the fake test clock (launch checklist, D2). app_now() follows it.
+const anon = process.env[`${prefix}_SUPABASE_ANON_KEY`];
+if (env === 'prod' && anon) {
+  const res = await fetch(`${api}/rest/v1/rpc/app_now`, {
+    method: 'POST',
+    headers: { apikey: anon, 'Content-Type': 'application/json' },
+    body: '{}',
+    signal: AbortSignal.timeout(20_000),
+  }).catch(() => fail('clock: no answer'));
+  if (!res.ok) fail(`clock: HTTP ${res.status}`);
+  const drift = Math.abs(systemClock.now().toMillis() - Date.parse((await res.json()) as string));
+  if (!(drift < 10 * 60_000)) fail('clock: the database is not on real time (is test mode on?)');
+  console.log('smoke: ok: clock is real');
+} else if (env === 'prod') {
+  console.log('smoke: skipped: clock check (PROD_SUPABASE_ANON_KEY not set)');
+}
