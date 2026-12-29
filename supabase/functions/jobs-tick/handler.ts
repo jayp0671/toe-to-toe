@@ -40,6 +40,22 @@ export async function runTickJob(db: Db): Promise<void> {
     });
     if (applied.error) throw new Error(applied.error.message);
   }
+  await runPlayoffs(db);
+}
+
+/** Seeds the bracket once the regular season is decided, then plays it out (§5.7). */
+async function runPlayoffs(db: Db): Promise<void> {
+  const seasons = await db.from('seasons').select('id').in('status', ['rest', 'playoffs']);
+  if (seasons.error) throw new Error(seasons.error.message);
+  for (const { id } of seasons.data) {
+    const { playoffs } = computeSeasonResults(await loadSeason(db, id));
+    if (!playoffs) continue;
+    const applied = await db.rpc('season_apply_playoffs', {
+      p_season_id: id,
+      p_playoffs: JSON.parse(JSON.stringify(playoffs)),
+    });
+    if (applied.error) throw new Error(applied.error.message);
+  }
 }
 
 export function createTickJobHandler({ db, cronSecret }: { db: Db; cronSecret: string }) {

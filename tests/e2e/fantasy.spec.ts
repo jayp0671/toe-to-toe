@@ -115,7 +115,8 @@ test('a matchup goes live, finalizing and final', async ({ page }) => {
     await expect(page.getByRole('row').nth(1)).toContainText('Ana');
 
     await page.getByText('Schedule', { exact: true }).click();
-    await page.getByRole('link', { name: 'vs Ben' }).click();
+    // This one-day season goes straight to a final against Ben, so take the earliest game.
+    await page.getByRole('link', { name: 'vs Ben' }).first().click();
     await expect(page.getByRole('heading', { name: 'Score breakdown' })).toBeVisible();
   } finally {
     await api('/rest/v1/app_config?id=is.true', { test_mode: false, fake_now: null }, 'PATCH');

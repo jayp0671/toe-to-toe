@@ -14,6 +14,18 @@ export interface StoredSeason {
   crew: SeasonResults['crew'];
   players: Omit<StandingsRow, 'streak' | 'inactive'>[];
   byes: { date: LocalDate; playerId: string }[];
+  playoffs?: {
+    games: {
+      date: LocalDate;
+      a: string;
+      b: string;
+      status: string;
+      scoreA: number | null;
+      scoreB: number | null;
+      winner: string | null;
+    }[];
+    champion: string | null;
+  };
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -36,7 +48,24 @@ export function checkInvariants(input: SeasonResultsInput, stored: StoredSeason)
     games: input.games.map((g) => ({ ...g, final: null })),
     crewFinal: [],
     storedCrew: [],
+    playoffs: input.playoffs && { ...input.playoffs, final: [] },
   });
+  if (stored.playoffs) {
+    const line = (g: { date: string; a: string; b: string } & Record<string, unknown>) =>
+      [g.date, g.a, g.b, g['scoreA'], g['scoreB'], g['winner']].join();
+    const expected = (fresh.playoffs?.series ?? []).flatMap((s) =>
+      s.games.flatMap(({ date, result }) =>
+        result ? [line({ date, a: s.a.playerId, b: s.b.playerId, ...result })] : [],
+      ),
+    );
+    const actual = stored.playoffs.games.filter((g) => g.status === 'final').map(line);
+    if (!same([...actual].sort(), [...expected].sort())) {
+      problems.push(`playoff games differ (${actual.length} vs ${expected.length})`);
+    }
+    if (stored.playoffs.champion !== (fresh.playoffs?.champion ?? null)) {
+      problems.push('champion differs from a recompute');
+    }
+  }
   const game = (g: GameOutcome) => [g.scoreA, g.scoreB, g.winner, g.isForfeit];
   const byId = new Map(fresh.games.map((g) => [g.id, g]));
   for (const row of stored.games) {

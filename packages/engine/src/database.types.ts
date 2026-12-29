@@ -83,6 +83,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"challenge_entries": {
+                  Row: {
+                    "challenge_id": string,"points": number,"rank": number | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "challenge_id": string,"points"?: number,"rank"?: number | null,"user_id": string
+                  }
+                  Update: {
+                    "challenge_id"?: string,"points"?: number,"rank"?: number | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "challenge_entries_challenge_id_fkey"
+      columns: ["challenge_id"]
+isOneToOne: false
+      referencedRelation: "challenges"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"challenges": {
+                  Row: {
+                    "config": NonNullable<Json>,"crew_id": string,"end_date": string,"id": string,"season_id": string | null,"start_date": string,"status": string,"type": string,"winner": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "config"?: NonNullable<Json>,"crew_id": string,"end_date": string,"id"?: string,"season_id"?: string | null,"start_date": string,"status"?: string,"type": string,"winner"?: string | null
+                  }
+                  Update: {
+                    "config"?: NonNullable<Json>,"crew_id"?: string,"end_date"?: string,"id"?: string,"season_id"?: string | null,"start_date"?: string,"status"?: string,"type"?: string,"winner"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "challenges_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "challenges_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"crew_games": {
                   Row: {
                     "beaten": number,"beaten_by": number,"date": string,"result": string,"score": number,"season_id": string,"user_id": string
@@ -257,14 +303,14 @@ isOneToOne: false
                   ]
                 },"playoff_series": {
                   Row: {
-                    "id": string,"round": number,"season_id": string,"seed_a": number,"seed_b": number,"winner": string | null,"wins_a": number,"wins_b": number
+                    "id": string,"player_a": string,"player_b": string,"round": number,"season_id": string,"seed_a": number,"seed_b": number,"winner": string | null,"wins_a": number,"wins_b": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"round": number,"season_id": string,"seed_a": number,"seed_b": number,"winner"?: string | null,"wins_a"?: number,"wins_b"?: number
+                    "id"?: string,"player_a": string,"player_b": string,"round": number,"season_id": string,"seed_a": number,"seed_b": number,"winner"?: string | null,"wins_a"?: number,"wins_b"?: number
                   }
                   Update: {
-                    "id"?: string,"round"?: number,"season_id"?: string,"seed_a"?: number,"seed_b"?: number,"winner"?: string | null,"wins_a"?: number,"wins_b"?: number
+                    "id"?: string,"player_a"?: string,"player_b"?: string,"round"?: number,"season_id"?: string,"seed_a"?: number,"seed_b"?: number,"winner"?: string | null,"wins_a"?: number,"wins_b"?: number
                   }
                   Relationships: [
                     {
@@ -317,14 +363,14 @@ isOneToOne: false
                   ]
                 },"seasons": {
                   Row: {
-                    "bracket_size": number | null,"crew_game_on": boolean,"crew_id": string,"draw_seed": string | null,"id": string,"modifier_config": NonNullable<Json>,"month": string,"rosters_locked_at": string | null,"scoring_config": NonNullable<Json>,"start_date": string,"status": Database["public"]['Enums']["season_status"]
+                    "bracket_size": number | null,"champion_id": string | null,"crew_game_on": boolean,"crew_id": string,"draw_seed": string | null,"id": string,"modifier_config": NonNullable<Json>,"month": string,"rosters_locked_at": string | null,"scoring_config": NonNullable<Json>,"start_date": string,"status": Database["public"]['Enums']["season_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "bracket_size"?: number | null,"crew_game_on"?: boolean,"crew_id": string,"draw_seed"?: string | null,"id"?: string,"modifier_config"?: NonNullable<Json>,"month": string,"rosters_locked_at"?: string | null,"scoring_config"?: NonNullable<Json>,"start_date": string,"status"?: Database["public"]['Enums']["season_status"]
+                    "bracket_size"?: number | null,"champion_id"?: string | null,"crew_game_on"?: boolean,"crew_id": string,"draw_seed"?: string | null,"id"?: string,"modifier_config"?: NonNullable<Json>,"month": string,"rosters_locked_at"?: string | null,"scoring_config"?: NonNullable<Json>,"start_date": string,"status"?: Database["public"]['Enums']["season_status"]
                   }
                   Update: {
-                    "bracket_size"?: number | null,"crew_game_on"?: boolean,"crew_id"?: string,"draw_seed"?: string | null,"id"?: string,"modifier_config"?: NonNullable<Json>,"month"?: string,"rosters_locked_at"?: string | null,"scoring_config"?: NonNullable<Json>,"start_date"?: string,"status"?: Database["public"]['Enums']["season_status"]
+                    "bracket_size"?: number | null,"champion_id"?: string | null,"crew_game_on"?: boolean,"crew_id"?: string,"draw_seed"?: string | null,"id"?: string,"modifier_config"?: NonNullable<Json>,"month"?: string,"rosters_locked_at"?: string | null,"scoring_config"?: NonNullable<Json>,"start_date"?: string,"status"?: Database["public"]['Enums']["season_status"]
                   }
                   Relationships: [
                     {
@@ -455,6 +501,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "home_tz": string,"last_sync_at": string,"today": string,"yesterday": string
             }[]
+                           },
+"season_apply_playoffs":
+{ Args: { "p_playoffs": Json,"p_season_id": string }; Returns: undefined
                            },
 "season_apply_results":
 { Args: { "p_crew": Json,"p_draws": Json,"p_games": Json,"p_players": Json,"p_season_id": string }; Returns: undefined

@@ -1,4 +1,5 @@
 import { crewGame, type CrewGameResult } from './crew-game.ts';
+import { computePlayoffs, type FinalPlayoffGame, type Playoffs, type Ranked } from './playoffs.ts';
 import { ScoringConfigSchema, type ScoringConfig } from './schemas/scoring.ts';
 import { scoreDay, type HourSteps, type ModifierId } from './scoring.ts';
 import { computeStandings, gameResult, type PlayerDay, type Standings } from './standings.ts';
@@ -41,6 +42,16 @@ export interface SeasonResultsInput {
   config: ScoringConfig;
   modifiers: Readonly<Record<LocalDate, ModifierId>>;
   seed: string;
+  /** Set once the regular season is decided. */
+  playoffs?:
+    | {
+        bracketSize: 2 | 4;
+        dates: readonly LocalDate[];
+        /** Stored standings; a fresh recompute is used when absent. */
+        ranks?: readonly Ranked[] | undefined;
+        final: readonly FinalPlayoffGame[];
+      }
+    | undefined;
 }
 
 export interface GameOutcome {
@@ -58,6 +69,7 @@ export interface SeasonResults {
   /** Crew Games that became final. */
   crew: (CrewGameResult & { date: LocalDate })[];
   standings: Standings;
+  playoffs: Playoffs | null;
 }
 
 const key = (playerId: string, date: LocalDate) => `${playerId}|${date}`;
@@ -138,13 +150,23 @@ export function computeSeasonResults(input: SeasonResultsInput): SeasonResults {
 
   const standings = computeStandings({
     players: input.players.map((p) => p.id),
-    days: [...days.values()],
+    days: [...days.values()].filter((d) => input.crewDates.includes(d.date)),
     games: input.games,
     crewDates,
     inactiveFrom,
     seed: input.seed,
   });
-  return { games, crew, standings };
+  const playoffs = input.playoffs
+    ? computePlayoffs({
+        bracketSize: input.playoffs.bracketSize,
+        dates: input.playoffs.dates,
+        standings: input.playoffs.ranks ?? standings.rows,
+        days: [...days.values()].filter((d) => input.playoffs?.dates.includes(d.date)),
+        final: input.playoffs.final,
+        inactiveFrom,
+      })
+    : null;
+  return { games, crew, standings, playoffs };
 }
 
 /** The document returned by the season_tick_data database function. */
@@ -173,6 +195,19 @@ export interface TickData {
     voided: boolean;
     hours: HourSteps[];
   }[];
+  playoffs?: {
+    bracket_size: 2 | 4;
+    dates: LocalDate[];
+    ranks: { id: string; rank: number }[];
+    games: {
+      date: LocalDate;
+      a: string;
+      b: string;
+      score_a: number | null;
+      score_b: number | null;
+      winner: string | null;
+    }[];
+  } | null;
 }
 
 /** Database rows to engine input. The season id seeds the last-resort draw. */
@@ -198,5 +233,20 @@ export function toResultsInput(d: TickData, seasonId: string): SeasonResultsInpu
     config: ScoringConfigSchema.parse(d.scoring_config),
     modifiers: d.modifiers,
     seed: seasonId,
+    playoffs: d.playoffs
+      ? {
+          bracketSize: d.playoffs.bracket_size,
+          dates: d.playoffs.dates,
+          ranks: d.playoffs.ranks.map((r) => ({ playerId: r.id, rank: r.rank })),
+          final: d.playoffs.games.map((g) => ({
+            date: g.date,
+            a: g.a,
+            b: g.b,
+            scoreA: g.score_a,
+            scoreB: g.score_b,
+            winner: g.winner,
+          })),
+        }
+      : undefined,
   };
 }

@@ -92,6 +92,10 @@ const job = (name: string) =>
   http(`/functions/v1/${name}`, { body: '{}', headers: { CRON_SECRET: 'local-dev-cron-secret' } });
 
 interface GameRow {
+  phase: string;
+  date: string;
+  player_a: string;
+  player_b: string;
   id: string;
   status: string;
   score_a: number | null;
@@ -334,13 +338,16 @@ async function main(): Promise<boolean> {
     const data = await post<TickData>('/rest/v1/rpc/season_tick_data', { p_season_id: season.id });
     const input = toResultsInput(data, season.id);
     const bySeason = `season_id=eq.${season.id}`;
-    const [games, crew, table, byes, [state]] = await Promise.all([
-      get<GameRow[]>(`/rest/v1/games?${bySeason}`),
+    const [allGames, crew, table, byes, [state]] = await Promise.all([
+      get<GameRow[]>(`/rest/v1/games?${bySeason}&order=date`),
       get<CrewRow[]>(`/rest/v1/crew_games?${bySeason}`),
       get<PlayerRow[]>(`/rest/v1/season_players?${bySeason}&order=rank`),
       get<{ date: string; user_id: string }[]>(`/rest/v1/byes?${bySeason}`),
-      get<{ status: string }[]>(`/rest/v1/seasons?id=eq.${season.id}&select=status`),
+      get<{ status: string; champion_id: string | null }[]>(
+        `/rest/v1/seasons?id=eq.${season.id}&select=status,champion_id`,
+      ),
     ]);
+    const games = allGames.filter((g) => g.phase === 'regular');
     const stored: StoredSeason = {
       games: games.map((g) => ({
         id: g.id,
@@ -369,6 +376,20 @@ async function main(): Promise<boolean> {
         steps: p.steps,
       })),
       byes: byes.map((b) => ({ date: b.date, playerId: b.user_id })),
+      playoffs: {
+        games: allGames
+          .filter((g) => g.phase === 'playoff')
+          .map((g) => ({
+            date: g.date,
+            a: g.player_a,
+            b: g.player_b,
+            status: g.status,
+            scoreA: g.score_a,
+            scoreB: g.score_b,
+            winner: g.winner,
+          })),
+        champion: state?.champion_id ?? null,
+      },
     };
     problems.push(...checkInvariants(input, stored));
 
@@ -388,7 +409,7 @@ async function main(): Promise<boolean> {
     if (games.length !== (PLAYERS * shape.games) / 2 || byes.length !== PLAYERS * shape.byes) {
       problems.push(`expected ${shape.games} games and ${shape.byes} byes each`);
     }
-    if (state?.status !== 'rest') problems.push(`season ended as ${state?.status}, not rest`);
+    if (state?.status !== 'final') problems.push(`season ended as ${state?.status}, not final`);
 
     console.log(
       `\n${PLAYERS} players, ${args.month}: ${shape.regularDays} regular days, ` +
@@ -414,6 +435,14 @@ async function main(): Promise<boolean> {
       `\n${count} ticks, ${input.days.length} player-days, ` +
         `${Math.round((performance.now() - started) / 1000)} s`,
     );
+    const nameOf = (id: string | null) => players.find((p) => p.id === id)?.name ?? '?';
+    for (const g of allGames.filter((x) => x.phase === 'playoff')) {
+      console.log(
+        `${g.date}  ${nameOf(g.player_a)} ${formatPoints(g.score_a ?? 0)} – ` +
+          `${formatPoints(g.score_b ?? 0)} ${nameOf(g.player_b)}`,
+      );
+    }
+    console.log(`champion: ${nameOf(state?.champion_id ?? null)}`);
     if (problems.length === 0) console.log('invariants: all pass (database == engine)');
     else console.log(`invariants: ${problems.length} FAILED\n${problems.slice(0, 30).join('\n')}`);
     return problems.length === 0;

@@ -116,4 +116,16 @@ export {
   type SeasonResultsInput,
 } from './season-results.ts';
 export { checkInvariants, checkModifierExposure, type StoredSeason } from './invariants.ts';
+export {
+  computePlayoffs,
+  playoffDates,
+  seedPlayoffs,
+  type FinalPlayoffGame,
+  type PlayoffInput,
+  type Playoffs,
+  type Ranked as PlayoffRanked,
+  type Seed,
+  type Series,
+  type SeriesGame,
+} from './playoffs.ts';
 export { stepsToLead } from './matchup.ts';

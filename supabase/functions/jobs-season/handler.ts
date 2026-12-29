@@ -7,6 +7,7 @@ import {
   buildSeason,
   drawModifiers,
   ModifierConfigSchema,
+  playoffDates,
   ScoringConfigSchema,
   seasonShape,
 } from '../../../packages/engine/src/index.ts';
@@ -74,7 +75,13 @@ export async function runSeasonJob(db: Db): Promise<void> {
         p_season_id: season.id,
         p_days: schedule.days.map((d) => ({ date: d.date, games: d.games, byes: d.byes })),
         p_modifiers: drawModifiers({
-          dates: schedule.days.map((d) => d.date),
+          dates: [
+            ...schedule.days.map((d) => d.date),
+            // Playoff days only when the commissioner turned modifiers on for them (§5.4).
+            ...(modifiers.playoffs
+              ? playoffDates(season.start_date, players.length <= 5 ? 2 : 4)
+              : []),
+          ],
           config: modifiers,
           flightsOn: scoring.flightsOn,
           seed: drawn,
