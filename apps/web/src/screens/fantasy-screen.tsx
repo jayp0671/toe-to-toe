@@ -13,6 +13,7 @@ import { MatchupTab } from '../fantasy/matchup-tab.tsx';
 import { ScheduleTab } from '../fantasy/schedule-tab.tsx';
 import { SignupCard } from '../fantasy/signup-card.tsx';
 import { StandingsTab } from '../fantasy/standings-tab.tsx';
+import { StatsTab } from '../fantasy/stats-tab.tsx';
 import { BracketTab } from '../fantasy/bracket-tab.tsx';
 import { HistoryTab } from '../fantasy/history-tab.tsx';
 import { ReviewsTab } from '../fantasy/reviews-tab.tsx';
@@ -67,16 +68,17 @@ function Fantasy({ client, profile }: Me) {
   return (
     <>
       <FantasyTabs value={tab} onChange={(next) => setParams({ tab: next }, { replace: true })} />
-      {data.signup && (
+      {data.signups.map((signup) => (
         <SignupCard
-          signup={data.signup}
+          key={signup.id}
+          signup={signup}
           homeTz={profile.default_tz}
           onJoin={() =>
-            post('season/signup', { season_id: data.signup?.id, home_tz: profile.default_tz })
+            post('season/signup', { season_id: signup.id, home_tz: profile.default_tz })
           }
-          onLeave={() => post('season/leave', { season_id: data.signup?.id })}
+          onLeave={() => post('season/leave', { season_id: signup.id })}
         />
-      )}
+      ))}
       {tab === 'Matchup' ? (
         <MatchupTab data={data} userId={profile.id} now={now} />
       ) : tab === 'Schedule' ? (
@@ -90,7 +92,7 @@ function Fantasy({ client, profile }: Me) {
       ) : tab === 'Reviews' ? (
         <ReviewsTab client={client} data={data} userId={profile.id} now={now} />
       ) : (
-        <EmptyState message={`${tab} is coming soon.`} />
+        <StatsTab client={client} data={data} userId={profile.id} />
       )}
     </>
   );

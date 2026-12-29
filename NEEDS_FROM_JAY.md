@@ -3,8 +3,8 @@
 All the code is written. Work through this in order. Never paste a secret into this repo.
 
 **Deadline:** the January season needs production live and at least 4 sign-ups before **Dec 31,
-8 PM** (crew time). If you miss it, the first season is February. Starting a season mid-month is not
-built.
+8 PM** (crew time). If you miss it, the commissioner can still start a short January season (gear
+icon on Fantasy) with a first game day by Jan 21 (Jan 18 for 6 or more players), or wait for February.
 
 ## 1. Accounts
 
@@ -37,8 +37,7 @@ Without `CRON_SECRET` and the two Vault values, no season opens, locks or scores
 
 ## 3. Merge, deploy, Shortcut
 
-- [ ] Open a PR from `claude/p6-launch` to `main` (it holds every phase; `main` only has Phase 0).
-      Merge it when CI is green. That deploys staging.
+- [ ] Merge the `claude/p7-polish` PR when CI is green. That deploys staging.
 - [ ] `git tag v1.0.0 && git push origin v1.0.0`. That deploys production.
 - [ ] Production Shortcut: `python3 shortcut/generate.py toe.plist --server https://<prod ref>.supabase.co`,
       sign it as before, import it, share its iCloud link. Set `SHORTCUT_URL`, then re-run the deploy.
@@ -84,7 +83,6 @@ I chose these where the plan didn't say. Tell me any you want changed.
 - Leaving mid-season: days already ended stand, today onward is forfeited.
 - Modifier types may repeat in a season. In playoffs they come from the same per-season count.
 - 5 players with exactly 7 regular days left: no short season, start on the 1st.
-- Not built: mid-month first season and its setting.
 
 **Playoffs and history**
 
@@ -111,10 +109,35 @@ I chose these where the plan didn't say. Tell me any you want changed.
 
 **Challenges and Journey**
 
-- No Watch metrics (the Shortcut sends steps, flights, distance only).
 - Start today to 30 days ahead, 1 to 14 days. Answer until the start date ends.
 - No data or voided day scores 0. Race tie: more steps, then co-winners. King of the Hill: crowns,
   points, steps. A player who leaves can't win. Nobody accepts: no winner. No cancel button.
 - Commissioner picks every route. Locked days move the marker; miles stay if someone leaves; a later
   void removes miles but keeps announced milestones; one push for the furthest city passed.
 - Route mileages are rounded figures I typed in. Check any that look off.
+
+**Added in Phase 7**
+
+- All new challenge types run 1 to 14 days and count locked days only.
+- First to X ends on the first day someone reaches the target; two on that day: higher total. Targets
+  1,000–500,000 steps or 1–10,000 points. Nobody reaches it: no winner.
+- Personal Best: average of days with data in the 30 before the start (voided left out), at least
+  1,000; no history counts as 10,000. Steps are capped at 30,000 a day; no bonuses or penalties.
+- Team Battle: you pick the teams, you are on Team 1. Sizes may differ; the totals are simply added,
+  so penalties count once per person. A leaver's finished days stay with the team.
+- Survival: 3 lives and 5,000 steps unless changed (1–5 lives, 1,000–30,000). A voided or unsynced
+  day misses. Several left at the end: most lives, then points. All out the same day: most points.
+- Mid-month first season: only the commissioner, only if no season has been played; first game later
+  this month with at least 11 days left (14 for 6+ players); sign-ups lock 8 PM the night before.
+  If it can't be scheduled it is cancelled.
+- Reactions are now the plan's set (🔥 😤 👀 💀 👏 🐢); 😂 is gone.
+
+**Left out**
+
+- Watch metrics in challenges. The plan says challenges "can use" them but gives no scoring rule or
+  challenge type for them, and §14 says workouts and the like never leave the phone. The Shortcut is
+  unchanged. Say how they should score if you want them.
+- Hourly Shortcut mode (A10 "v1.1 ... if slow"): the server accepts it; build it only if phones are slow.
+- Admin "sync errors" column; native app (P7.3: $99 and a Mac).
+- The design pass was checked against the written Appendix B, not on an iPhone. Look through every
+  screen on a phone, including pull to refresh.

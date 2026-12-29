@@ -125,3 +125,14 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
   invite-code limit, plain 500 errors, error boundary, lazy screens, prod fake-clock smoke check.
   Shortcut guide now matches `generate.py`. Lighthouse (sign-in page): 96 / 100.
 - What's left is Jay's: `NEEDS_FROM_JAY.md` (accounts, secrets, merge, deploy, phone tests).
+
+## Phase 7 (branch claude/p7-polish)
+
+- P7.1 design pass: Stats tab (was "coming soon"), Home matchup and Crew Game cards, sticky top bar
+  with your avatar, tab badges, pull to refresh, offline time, the B5 reaction set, today's steps and
+  record on the Crew screen.
+- P7.2: First to X, Personal Best, Team Battle, Survival (engine, `..._challenge_types.sql`, UI).
+- Mid-month first season: `..._short_season.sql`, `/api/admin/short-season`, commissioner screen.
+- Not built (reasons in NEEDS_FROM_JAY.md): Watch metrics, hourly Shortcut mode, native app (P7.3).
+- Cloud setup: if workers fail to boot on `deno.lock`, every npm package in the host Deno cache
+  needs a `registry.json` (curl it) before copying the cache into the edge runtime container.

@@ -59,7 +59,8 @@ export function CrewCard({ crew, userId, onLeave }: Props) {
                 )}
               </span>
               <span className="text-footnote text-text-2">
-                {syncChipState(m.last_sync_at, now).label}
+                {m.steps.toLocaleString('en-US')} steps today
+                {m.record && ` · ${m.record}`} · {syncChipState(m.last_sync_at, now).label}
               </span>
             </Link>
           </li>

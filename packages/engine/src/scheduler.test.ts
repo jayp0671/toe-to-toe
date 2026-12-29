@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- test fixtures with known shapes */
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { buildSeason, seasonShape, type Season } from './scheduler.ts';
+import { buildSeason, seasonShape, type Season, shortSeasonWindow } from './scheduler.ts';
 
 const SIZES = [4, 5, 6, 7, 8, 9, 10, 11, 12];
 const MONTHS: [string, number][] = [
@@ -158,5 +158,19 @@ describe('short first season (§5.8)', () => {
     expect(() =>
       buildSeason({ players: ids(3), monthStart: '2027-01-01', daysInMonth: 31, seed: 's' }),
     ).toThrow(RangeError);
+  });
+});
+
+describe('shortSeasonWindow', () => {
+  it('runs from tomorrow to the last day that leaves 11 days', () => {
+    expect(shortSeasonWindow('2027-01-05T12:00:00Z', 'America/New_York')).toEqual({
+      min: '2027-01-06',
+      max: '2027-01-21',
+    });
+  });
+
+  it('skips tomorrow once its 8 PM sign-up lock has passed, and closes late in the month', () => {
+    expect(shortSeasonWindow('2027-01-06T01:30:00Z', 'America/New_York')?.min).toBe('2027-01-07');
+    expect(shortSeasonWindow('2027-01-22T12:00:00Z', 'America/New_York')).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { Flag, House, Map, Swords, Users } from 'lucide-react';
 import { NavLink } from 'react-router';
+import { TabBadge } from './tab-badges.tsx';
 
 const TABS = [
   { to: '/', label: 'Home', Icon: House },
@@ -17,17 +18,18 @@ export function TabBar() {
     >
       <ul className="mx-auto flex h-[49px] max-w-[480px]">
         {TABS.map(({ to, label, Icon }) => (
-          <li key={to} className="flex-1">
+          <li key={to} className="relative flex flex-1 justify-center">
             <NavLink
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `flex h-full min-h-11 flex-col items-center justify-center text-[11px] ${isActive ? 'text-accent-text' : 'text-text-2'}`
+                `flex h-full min-h-11 w-full flex-col items-center justify-center text-[11px] ${isActive ? 'text-accent-text' : 'text-text-2'}`
               }
             >
               <Icon aria-hidden size={22} strokeWidth={2} />
               {label}
             </NavLink>
+            <TabBadge tab={to} />
           </li>
         ))}
       </ul>

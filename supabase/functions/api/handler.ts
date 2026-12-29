@@ -13,6 +13,7 @@
  *   POST /api/season/leave     {season_id}: withdraw, or become Inactive after the lock.
  *   POST /api/admin/settings   {season_id, scoring, modifiers, crew_game_on}: commissioner, before
  *                              the roster lock.
+ *   POST /api/admin/short-season   {crew_id, start_date}: commissioner, a first season mid-month.
  *   POST /api/admin/remove-player  {season_id, user_id, confirm: "REMOVE"}: commissioner.
  *   POST /api/admin/cancel-season  {season_id, confirm: "CANCEL"}: commissioner.
  *   POST /api/review/vote      {day_id, vote}: "void" or "stand" on another player's flagged day.
@@ -47,6 +48,7 @@ import {
   seasonLeaveSchema,
   seasonSettingsSchema,
   seasonSignupSchema,
+  shortSeasonSchema,
 } from '../../../packages/engine/src/schemas/season.ts';
 import {
   dayNoteSchema,
@@ -92,6 +94,7 @@ const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/season/signup': { POST: seasonSignup },
   '/season/leave': { POST: seasonLeave },
   '/admin/settings': { POST: seasonSettings },
+  '/admin/short-season': { POST: shortSeason },
   '/admin/remove-player': { POST: removePlayer },
   '/admin/cancel-season': { POST: cancelSeason },
   '/review/vote': { POST: reviewVote },
@@ -363,6 +366,26 @@ async function seasonSettings({ db, userId, req }: Ctx): Promise<Response> {
   return seasonResult(data, error);
 }
 
+const SHORT_SEASON_ERRORS: Record<string, [number, string]> = {
+  forbidden: [403, 'Only the commissioner can start a season.'],
+  bad_date: [400, 'Pick a later day this month, with at least 11 days left.'],
+  not_first: [409, 'Only a first season can start mid-month.'],
+};
+
+async function shortSeason({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, shortSeasonSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('season_start_short', {
+    p_user_id: userId,
+    p_crew_id: input.crew_id,
+    p_start: input.start_date,
+  });
+  if (error) throw new Error(error.message);
+  if (data === 'ok') return json(200, { ok: true });
+  const [status, message] = SHORT_SEASON_ERRORS[data] ?? [500, 'Could not save.'];
+  return fail(status, data, message);
+}
+
 async function removePlayer({ db, userId, req }: Ctx): Promise<Response> {
   const input = await body(req, removePlayerSchema);
   if (!input) return badRequest();
@@ -453,6 +476,7 @@ const CHALLENGE_ERRORS: Record<string, [number, string]> = {
   forbidden: [403, 'You are not in that crew.'],
   bad_dates: [400, 'Pick a start date from today to 30 days ahead, for 1 to 14 days.'],
   bad_invitees: [400, 'Invite at least one person from your crew.'],
+  bad_rules: [400, 'Set a target, or put at least one invited person on the other team.'],
   not_found: [404, 'That challenge was not found.'],
   closed: [409, 'It is too late to change your answer.'],
 };
@@ -478,6 +502,8 @@ async function createChallenge({
     p_start: input.start_date,
     p_days: input.days,
     p_config: input.scoring,
+    p_rules: input.rules,
+    p_team_two: input.team_two,
   });
   if (error) throw new Error(error.message);
   const row = data[0];

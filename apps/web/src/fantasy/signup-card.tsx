@@ -6,7 +6,7 @@ import { zoneLabel } from '../lib/zones.ts';
 import type { FantasyData } from './fantasy-data.ts';
 
 interface Props {
-  signup: NonNullable<FantasyData['signup']>;
+  signup: FantasyData['signups'][number];
   homeTz: string;
   onJoin: () => Promise<unknown>;
   onLeave: () => Promise<unknown>;
@@ -23,6 +23,8 @@ export function SignupCard({ signup, homeTz, onJoin, onLeave }: Props) {
   return (
     <Card caption="Sign-ups open" title={`${month} season`}>
       <p className="text-text-2 mb-2">
+        {signup.startDate !== signup.month &&
+          `Short first season: starts ${DateTime.fromISO(signup.startDate).toFormat('LLL d', { locale: 'en-US' })}, sign-ups lock at 8 PM the night before. `}
         {signup.players} signed up.{' '}
         {signup.joined ? 'You are in.' : `Your home zone will be ${zoneLabel(homeTz)}.`}
       </p>

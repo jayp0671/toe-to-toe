@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ModifierConfigSchema,
   ScoringConfigSchema,
+  shortSeasonWindow,
+  systemClock,
   type ModifierConfig,
   type ScoringConfig,
 } from '@t2t/engine';
@@ -22,6 +24,8 @@ export interface ManagedSeason {
 export interface CommissionerData {
   isCommissioner: boolean;
   seasons: ManagedSeason[];
+  /** Set while the crew may still start a short first season this month. */
+  shortStart: { crewId: string; min: string; max: string } | null;
 }
 
 function ok<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
@@ -33,13 +37,13 @@ async function load(client: Client, userId: string): Promise<CommissionerData> {
   const mine = ok(
     await client
       .from('crew_members')
-      .select('crew_id, crews(commissioner_id)')
+      .select('crew_id, crews(commissioner_id, crew_tz)')
       .eq('user_id', userId)
       .eq('status', 'active'),
   );
   const crew = mine[0];
   if (!crew || crew.crews.commissioner_id !== userId) {
-    return { isCommissioner: false, seasons: [] };
+    return { isCommissioner: false, seasons: [], shortStart: null };
   }
   const [seasons, members] = await Promise.all([
     client
@@ -69,8 +73,22 @@ async function load(client: Client, userId: string): Promise<CommissionerData> {
       )
     : [];
   const names = new Map(members.map((m) => [m.users.id, m.users.display_name]));
+  const played = ok(
+    await client
+      .from('seasons')
+      .select('id')
+      .eq('crew_id', crew.crew_id)
+      .in('status', ['scheduled', 'live', 'rest', 'playoffs', 'final'])
+      .limit(1),
+  );
+  const now = systemClock.now();
+  const window = shortSeasonWindow(now.toISO() ?? '', crew.crews.crew_tz);
+  const month = now.setZone(crew.crews.crew_tz).toFormat('yyyy-MM-01');
+  const started = seasons.some((s) => s.month === month);
   return {
     isCommissioner: true,
+    shortStart:
+      window && played.length === 0 && !started ? { crewId: crew.crew_id, ...window } : null,
     seasons: seasons.map((s) => ({
       id: s.id,
       month: s.month,

@@ -100,6 +100,7 @@ export {
   MIN_PLAYERS,
   MIN_REGULAR_DAYS,
   seasonShape,
+  shortSeasonWindow,
   type Season,
   type SeasonDay,
   type SeasonInput,
@@ -143,6 +144,7 @@ export {
 export {
   CHALLENGE_MAX_DAYS,
   challengeDates,
+  personalBaseline,
   computeChallenge,
   type ChallengeEntry,
   type ChallengeInput,

@@ -5,6 +5,7 @@ import { EmptyState } from '../components/empty-state.tsx';
 import { Screen } from '../components/screen.tsx';
 import { Skeleton } from '../components/skeleton.tsx';
 import { HomeExtras } from '../home/home-extras.tsx';
+import { HomeMatchup } from '../home/home-matchup.tsx';
 import { useHomeData } from '../home/home-data.ts';
 import { HomeView } from '../home/home-view.tsx';
 
@@ -35,7 +36,12 @@ function SignedInHome({ client, profile }: NonNullable<ReturnType<typeof useMe>>
             {new Date(query.dataUpdatedAt).toLocaleTimeString([], { timeStyle: 'short' })}
           </p>
         )}
-        <HomeView data={query.data} userId={profile.id} now={now}>
+        <HomeView
+          data={query.data}
+          userId={profile.id}
+          now={now}
+          matchup={<HomeMatchup client={client} userId={profile.id} />}
+        >
           <HomeExtras client={client} userId={profile.id} tz={profile.default_tz} />
         </HomeView>
       </>

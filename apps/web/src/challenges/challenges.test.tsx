@@ -31,6 +31,8 @@ const member = (id: string, name: string) => ({
   avatar_url: null,
   commissioner: false,
   last_sync_at: null,
+  steps: 0,
+  record: null,
 });
 const members = [member('me', 'Jay'), member('sam', 'Sam')];
 

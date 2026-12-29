@@ -8,6 +8,7 @@ import { Skeleton } from '../components/skeleton.tsx';
 import { useCommissionerData } from '../fantasy/commissioner-data.ts';
 import { ConfirmAction } from '../fantasy/confirm-action.tsx';
 import { SettingsForm, SettingsSummary } from '../fantasy/settings-form.tsx';
+import { ShortSeason } from '../fantasy/short-season.tsx';
 import { apiPost } from '../lib/api.ts';
 
 type Me = NonNullable<ReturnType<typeof useMe>>;
@@ -40,6 +41,14 @@ function Commissioner({ client, profile }: Me) {
       <Link to="/crew" className="text-accent-text flex min-h-11 items-center">
         Invite people from the Crew tab
       </Link>
+      {data.shortStart && (
+        <ShortSeason
+          window={data.shortStart}
+          onStart={(start_date) =>
+            post('admin/short-season', { crew_id: data.shortStart?.crewId, start_date })
+          }
+        />
+      )}
       {data.seasons.length === 0 && <EmptyState message="No open or running season." />}
       {data.seasons.map((season) => (
         <Card key={season.id} title={monthName(season.month)}>

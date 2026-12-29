@@ -9,6 +9,8 @@ const member = (id: string, name: string, commissioner: boolean) => ({
   commissioner,
   avatar_url: null,
   color: 0,
+  steps: 0,
+  record: null,
   last_sync_at: null,
 });
 const crew = {
@@ -27,8 +29,8 @@ describe('CrewCard', () => {
       </MemoryRouter>,
     );
     const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
-    expect(rows[0]).toContain('Jay · CommissionerNever synced');
-    expect(rows[1]).toContain('Priya (you)Never synced');
+    expect(rows[0]).toContain('Jay · Commissioner0 steps today · Never synced');
+    expect(rows[1]).toContain('Priya (you)0 steps today · Never synced');
     fireEvent.click(screen.getByRole('button', { name: 'Leave crew' }));
     expect(onLeave).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Yes, leave' }));

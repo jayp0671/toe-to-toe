@@ -149,14 +149,14 @@ isOneToOne: false
                   ]
                 },"challenge_entries": {
                   Row: {
-                    "challenge_id": string,"crowns": number,"home_tz": string | null,"left_on": string | null,"points": number,"rank": number | null,"status": string,"steps": number,"user_id": string
+                    "challenge_id": string,"crowns": number,"home_tz": string | null,"left_on": string | null,"lives": number | null,"points": number,"rank": number | null,"status": string,"steps": number,"team": number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "challenge_id": string,"crowns"?: number,"home_tz"?: string | null,"left_on"?: string | null,"points"?: number,"rank"?: number | null,"status"?: string,"steps"?: number,"user_id": string
+                    "challenge_id": string,"crowns"?: number,"home_tz"?: string | null,"left_on"?: string | null,"lives"?: number | null,"points"?: number,"rank"?: number | null,"status"?: string,"steps"?: number,"team"?: number | null,"user_id": string
                   }
                   Update: {
-                    "challenge_id"?: string,"crowns"?: number,"home_tz"?: string | null,"left_on"?: string | null,"points"?: number,"rank"?: number | null,"status"?: string,"steps"?: number,"user_id"?: string
+                    "challenge_id"?: string,"crowns"?: number,"home_tz"?: string | null,"left_on"?: string | null,"lives"?: number | null,"points"?: number,"rank"?: number | null,"status"?: string,"steps"?: number,"team"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -169,14 +169,14 @@ isOneToOne: false
                   ]
                 },"challenges": {
                   Row: {
-                    "config": NonNullable<Json>,"created_at": string,"creator_id": string | null,"crew_id": string,"end_date": string,"id": string,"season_id": string | null,"start_date": string,"status": string,"type": string,"winner": string | null
+                    "config": NonNullable<Json>,"created_at": string,"creator_id": string | null,"crew_id": string,"end_date": string,"id": string,"rules": NonNullable<Json>,"season_id": string | null,"start_date": string,"status": string,"type": string,"winner": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "config"?: NonNullable<Json>,"created_at"?: string,"creator_id"?: string | null,"crew_id": string,"end_date": string,"id"?: string,"season_id"?: string | null,"start_date": string,"status"?: string,"type": string,"winner"?: string | null
+                    "config"?: NonNullable<Json>,"created_at"?: string,"creator_id"?: string | null,"crew_id": string,"end_date": string,"id"?: string,"rules"?: NonNullable<Json>,"season_id"?: string | null,"start_date": string,"status"?: string,"type": string,"winner"?: string | null
                   }
                   Update: {
-                    "config"?: NonNullable<Json>,"created_at"?: string,"creator_id"?: string | null,"crew_id"?: string,"end_date"?: string,"id"?: string,"season_id"?: string | null,"start_date"?: string,"status"?: string,"type"?: string,"winner"?: string | null
+                    "config"?: NonNullable<Json>,"created_at"?: string,"creator_id"?: string | null,"crew_id"?: string,"end_date"?: string,"id"?: string,"rules"?: NonNullable<Json>,"season_id"?: string | null,"start_date"?: string,"status"?: string,"type"?: string,"winner"?: string | null
                   }
                   Relationships: [
                     {
@@ -1004,7 +1004,7 @@ isOneToOne: false
 { Args: { "p_challenge_id": string,"p_days": Json,"p_entries": Json,"p_status": string,"p_winners": (string)[] }; Returns: undefined
                            },
 "challenge_create":
-{ Args: { "p_config": Json,"p_crew_id": string,"p_days": number,"p_invitees": (string)[],"p_start": string,"p_type": string,"p_user_id": string }; Returns: {
+{ Args: { "p_config": Json,"p_crew_id": string,"p_days": number,"p_invitees": (string)[],"p_rules"?: Json,"p_start": string,"p_team_two"?: (string)[],"p_type": string,"p_user_id": string }; Returns: {
               "challenge_id": string,"result": string
             }[]
                            },
@@ -1140,6 +1140,9 @@ isOneToOne: false
                            },
 "season_signup":
 { Args: { "p_home_tz": string,"p_season_id": string,"p_user_id": string }; Returns: string
+                           },
+"season_start_short":
+{ Args: { "p_crew_id": string,"p_start": string,"p_user_id": string }; Returns: string
                            },
 "season_tick_data":
 { Args: { "p_season_id": string }; Returns: Json

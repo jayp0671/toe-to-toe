@@ -36,7 +36,7 @@ describe('app shell', () => {
     at('/');
     expect(screen.queryByText(/^Offline/)).toBeNull();
     fireEvent(window, new Event('offline'));
-    expect(screen.getByText('Offline: showing saved data')).toBeTruthy();
+    expect(screen.getByText(/Offline: showing/)).toBeTruthy();
     fireEvent(window, new Event('online'));
     expect(screen.queryByText(/^Offline/)).toBeNull();
   });

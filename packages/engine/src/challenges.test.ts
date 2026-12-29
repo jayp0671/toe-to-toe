@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeChallenge, type ChallengeInput } from './challenges.ts';
+import { computeChallenge, personalBaseline, type ChallengeInput } from './challenges.ts';
 import { DEFAULT_SCORING_CONFIG } from './schemas/scoring.ts';
 
 const ET = 'America/New_York';
@@ -175,5 +175,143 @@ describe('King of the Hill (§7.2)', () => {
     });
     expect(r.crowns.map((c) => c.holders)).toEqual([['a'], ['b'], []]);
     expect(r.winners).toEqual(['b']);
+  });
+});
+
+describe('First to X', () => {
+  const rules = { target: { unit: 'steps' as const, value: 15_000 } };
+
+  it('the first day someone reaches the target ends it; later days do not count', () => {
+    const result = run({
+      type: 'first_to_x',
+      endDate: '2027-01-12',
+      rules,
+      days: [
+        day('a', '2027-01-10', 8_000),
+        day('a', '2027-01-11', 8_000),
+        day('b', '2027-01-10', 6_000),
+        day('b', '2027-01-11', 6_000),
+        day('b', '2027-01-12', 30_000),
+      ],
+    });
+    expect(result.complete).toBe(true);
+    expect(result.winners).toEqual(['a']);
+    expect(result.days.some((d) => d.date === '2027-01-12')).toBe(false);
+  });
+
+  it('two on the same day: the higher total wins', () => {
+    const result = run({
+      type: 'first_to_x',
+      rules,
+      days: [day('a', '2027-01-10', 16_000), day('b', '2027-01-10', 17_000)],
+    });
+    expect(result.winners).toEqual(['b']);
+  });
+
+  it('a point target, and nobody reaching it means no winner', () => {
+    const points = { target: { unit: 'points' as const, value: 20_000 } };
+    const result = run({
+      type: 'first_to_x',
+      rules: points,
+      days: [day('a', '2027-01-10', 9_000)],
+    });
+    expect(result.complete).toBe(true);
+    expect(result.winners).toEqual([]);
+  });
+});
+
+describe('Personal Best', () => {
+  it('score is steps as a share of your own average, in hundredths of a percent', () => {
+    const result = run({
+      type: 'personal_best',
+      entries: [
+        { ...entry('a'), baseline: 4_000 },
+        { ...entry('b'), baseline: 12_000 },
+      ],
+      days: [
+        day('a', '2027-01-10', 6_000),
+        day('a', '2027-01-11', 6_000),
+        day('b', '2027-01-10', 13_000),
+        day('b', '2027-01-11', 13_000),
+      ],
+    });
+    expect(result.standings.map((s) => [s.playerId, s.points])).toEqual([
+      ['a', 15_000],
+      ['b', 10_833],
+    ]);
+    expect(result.winners).toEqual(['a']);
+  });
+
+  it('the baseline is the average of earlier days, floored, with a default for no history', () => {
+    expect(personalBaseline([8_000, 9_001])).toBe(8_501);
+    expect(personalBaseline([10])).toBe(1_000);
+    expect(personalBaseline([])).toBe(10_000);
+  });
+});
+
+describe('Team Battle', () => {
+  it('combined points decide, and the whole team wins', () => {
+    const result = run({
+      type: 'team_battle',
+      endDate: '2027-01-10',
+      entries: [
+        { ...entry('a'), team: 1 },
+        { ...entry('b'), team: 2 },
+        { ...entry('c'), team: 1 },
+      ],
+      days: [
+        day('a', '2027-01-10', 6_000),
+        day('b', '2027-01-10', 11_000),
+        day('c', '2027-01-10', 6_000),
+      ],
+    });
+    expect(result.winners).toEqual(['a', 'c']);
+    expect(result.standings.map((s) => s.rank)).toEqual([1, 1, 3]);
+  });
+
+  it('a team with nobody on it means no winner', () => {
+    const result = run({
+      type: 'team_battle',
+      entries: [
+        { ...entry('a'), team: 1 },
+        { ...entry('b'), team: 1 },
+      ],
+      days: [day('a', '2027-01-10', 6_000)],
+    });
+    expect(result.winners).toEqual([]);
+  });
+});
+
+describe('Survival', () => {
+  const rules = { minimumSteps: 5_000, lives: 2 };
+
+  it('a day under the minimum costs a life; the last one standing wins', () => {
+    const result = run({
+      type: 'survival',
+      endDate: '2027-01-13',
+      rules,
+      entries: [entry('a'), entry('b')],
+      days: [
+        day('a', '2027-01-10', 5_000),
+        day('a', '2027-01-11', 5_000),
+        day('b', '2027-01-10', 4_999),
+      ],
+    });
+    expect(result.complete).toBe(true);
+    expect(result.winners).toEqual(['a']);
+    expect(result.standings.map((s) => [s.playerId, s.lives])).toEqual([
+      ['a', 2],
+      ['b', 0],
+    ]);
+    expect(result.days.some((d) => d.date > '2027-01-11')).toBe(false);
+  });
+
+  it('all out on the same day: most points', () => {
+    const result = run({
+      type: 'survival',
+      rules: { minimumSteps: 5_000, lives: 1 },
+      days: [day('a', '2027-01-10', 100), day('b', '2027-01-10', 200)],
+    });
+    expect(result.winners).toEqual(['b']);
   });
 });
