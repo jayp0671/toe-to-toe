@@ -63,3 +63,14 @@ could land on the wrong day if the hosted runtime is also old. Check this on sta
 | 7-day 10K streak badge                                      | Once per player, dated on the seventh day; season days only                        |
 | Tied record                                                 | The earliest holder keeps it                                                       |
 | P3.4 snapshot test                                          | Uses two hand-built seasons in pgTAP, not a sim seed                               |
+| Admin flag                                                  | A separate `app_admins` table that no client can write                             |
+| Nightly check of a season with a deleted account            | Skipped: the deleted hours make a recompute impossible                             |
+| Admin "sync errors" column                                  | Not shown: rejected syncs aren't stored                                            |
+
+## Phase 3 setup and manual tests
+
+- [ ] Make yourself admin, per project, in the Supabase SQL editor:
+      `insert into public.app_admins select id from public.users where username = '<yours>';`
+      Then open `/admin`. It should show recent cron runs and, after one night, "all pass".
+- [ ] Checkpoint P3.2 on an iPhone: the Bracket tab, champion banner and confetti.
+- [ ] No new dependencies were added in Phase 3.

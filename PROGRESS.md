@@ -93,3 +93,5 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - P3.3 done: remove-player, cancel-season, commissioner screen (gear), season audit log (view
   `season_audit_log`), `--chaos` dropout in sim (9 players ET+AT seed 3 passes).
 - P3.4 done: history views, careers, head-to-head, record book, trophies, season archive.
+- P3.5 done: `jobs-invariants` (nightly), `/admin` page. **Phase 3 code is complete**: `pnpm check`,
+  e2e (Chromium) and sims for 8, 9 and 10 players to a champion pass. Next: Phase 4 (new session).

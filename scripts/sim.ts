@@ -399,6 +399,10 @@ async function main(): Promise<boolean> {
     };
     problems.push(...checkInvariants(input, stored));
 
+    // The nightly job must agree.
+    const nightly = (await job('jobs-invariants')) as { problems: number };
+    if (nightly.problems > 0) problems.push(`jobs-invariants found ${nightly.problems} problems`);
+
     // The stored days must hold exactly what was sent before each lock.
     for (const day of input.days) {
       const sent = [...(delivered.get(`${day.playerId}|${day.date}`)?.values() ?? [])];

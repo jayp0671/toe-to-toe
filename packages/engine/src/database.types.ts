@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "app_config": {
+            "app_admins": {
+                  Row: {
+                    "user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "user_id": string
+                  }
+                  Update: {
+                    "user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_admins_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"app_config": {
                   Row: {
                     "fake_now": string | null,"id": boolean,"test_mode": boolean
                   }
@@ -320,6 +340,20 @@ isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["id"]
     }
+                  ]
+                },"invariant_runs": {
+                  Row: {
+                    "ok": boolean,"problems": NonNullable<Json>,"ran_at": string,"run_date": string,"seasons_checked": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ok": boolean,"problems"?: NonNullable<Json>,"ran_at": string,"run_date": string,"seasons_checked": number
+                  }
+                  Update: {
+                    "ok"?: boolean,"problems"?: NonNullable<Json>,"ran_at"?: string,"run_date"?: string,"seasons_checked"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"modifiers": {
                   Row: {
@@ -710,6 +744,9 @@ isOneToOne: false
             "account_prepare_delete":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
+"admin_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "app_now":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -733,6 +770,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "home_tz": string,"last_sync_at": string,"today": string,"yesterday": string
             }[]
+                           },
+"record_invariant_run":
+{ Args: { "p_problems": Json,"p_seasons": number }; Returns: undefined
                            },
 "season_apply_playoffs":
 { Args: { "p_playoffs": Json,"p_season_id": string }; Returns: undefined

@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router';
 import { AppLayout } from './components/app-layout.tsx';
 import { DebugPage } from './debug/DebugPage.tsx';
 import { ComponentsScreen } from './screens/components-screen.tsx';
+import { AdminScreen } from './screens/admin-screen.tsx';
 import { CommissionerScreen } from './screens/commissioner-screen.tsx';
 import { CrewScreen } from './screens/crew-screen.tsx';
 import { FantasyScreen, GameScreen } from './screens/fantasy-screen.tsx';
@@ -38,6 +39,7 @@ export function AppRoutes({ Gate = Open }: { Gate?: GateType }) {
         <Route path="crew" element={<CrewScreen />} />
         <Route path="crew/member/:id" element={<MemberScreen />} />
         <Route path="crew/records" element={<RecordsScreen />} />
+        <Route path="admin" element={<AdminScreen />} />
         <Route path="sync-setup" element={<SyncSetupScreen />} />
         <Route path="join/:code" element={<JoinScreen />} />
         <Route path="profile" element={<ProfileScreen />} />
