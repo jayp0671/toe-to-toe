@@ -1,7 +1,7 @@
 import { formatPoints, rankLeaderboard, type Period } from '@t2t/engine';
 import { DateTime } from 'luxon';
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { Card } from '../components/card.tsx';
 import { EmptyState } from '../components/empty-state.tsx';
 import { ModifierBadge } from '../components/modifier-badge.tsx';
@@ -18,15 +18,16 @@ const PERIODS: Record<string, Period> = {
   Week: 'week',
   Month: 'month',
 };
-const LATER = ["Today's matchup", 'Challenges', 'Journey'];
 
 interface Props {
   data: HomeData;
   userId: string;
   now: DateTime<true>;
+  /** Challenge and Journey cards. */
+  children?: ReactNode;
 }
 
-export function HomeView({ data, userId, now }: Props) {
+export function HomeView({ data, userId, now, children }: Props) {
   const [label, setLabel] = useState('Today');
   const navigate = useNavigate();
   const today = rankLeaderboard(data.players, data.days, 'today', now).find((r) => r.id === userId);
@@ -80,11 +81,12 @@ export function HomeView({ data, userId, now }: Props) {
           <Leaderboard rows={rows} userId={userId} />
         )}
       </Card>
-      {LATER.map((title) => (
-        <Card key={title} title={title}>
-          <p className="text-text-2">Coming soon.</p>
-        </Card>
-      ))}
+      <Card title="Today's matchup">
+        <Link to="/fantasy" className="text-accent-text flex min-h-11 items-center font-semibold">
+          See your matchup
+        </Link>
+      </Card>
+      {children}
     </>
   );
 }

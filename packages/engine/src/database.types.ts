@@ -127,16 +127,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"challenge_entries": {
+                },"challenge_days": {
                   Row: {
-                    "challenge_id": string,"points": number,"rank": number | null,"user_id": string
+                    "challenge_id": string,"crown": boolean,"date": string,"points": number,"steps": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "challenge_id": string,"points"?: number,"rank"?: number | null,"user_id": string
+                    "challenge_id": string,"crown"?: boolean,"date": string,"points": number,"steps": number,"user_id": string
                   }
                   Update: {
-                    "challenge_id"?: string,"points"?: number,"rank"?: number | null,"user_id"?: string
+                    "challenge_id"?: string,"crown"?: boolean,"date"?: string,"points"?: number,"steps"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "challenge_days_challenge_id_fkey"
+      columns: ["challenge_id"]
+isOneToOne: false
+      referencedRelation: "challenges"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"challenge_entries": {
+                  Row: {
+                    "challenge_id": string,"crowns": number,"home_tz": string | null,"left_on": string | null,"points": number,"rank": number | null,"status": string,"steps": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "challenge_id": string,"crowns"?: number,"home_tz"?: string | null,"left_on"?: string | null,"points"?: number,"rank"?: number | null,"status"?: string,"steps"?: number,"user_id": string
+                  }
+                  Update: {
+                    "challenge_id"?: string,"crowns"?: number,"home_tz"?: string | null,"left_on"?: string | null,"points"?: number,"rank"?: number | null,"status"?: string,"steps"?: number,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -149,14 +169,14 @@ isOneToOne: false
                   ]
                 },"challenges": {
                   Row: {
-                    "config": NonNullable<Json>,"crew_id": string,"end_date": string,"id": string,"season_id": string | null,"start_date": string,"status": string,"type": string,"winner": string | null
+                    "config": NonNullable<Json>,"created_at": string,"creator_id": string | null,"crew_id": string,"end_date": string,"id": string,"season_id": string | null,"start_date": string,"status": string,"type": string,"winner": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "config"?: NonNullable<Json>,"crew_id": string,"end_date": string,"id"?: string,"season_id"?: string | null,"start_date": string,"status"?: string,"type": string,"winner"?: string | null
+                    "config"?: NonNullable<Json>,"created_at"?: string,"creator_id"?: string | null,"crew_id": string,"end_date": string,"id"?: string,"season_id"?: string | null,"start_date": string,"status"?: string,"type": string,"winner"?: string | null
                   }
                   Update: {
-                    "config"?: NonNullable<Json>,"crew_id"?: string,"end_date"?: string,"id"?: string,"season_id"?: string | null,"start_date"?: string,"status"?: string,"type"?: string,"winner"?: string | null
+                    "config"?: NonNullable<Json>,"created_at"?: string,"creator_id"?: string | null,"crew_id"?: string,"end_date"?: string,"id"?: string,"season_id"?: string | null,"start_date"?: string,"status"?: string,"type"?: string,"winner"?: string | null
                   }
                   Relationships: [
                     {
@@ -444,6 +464,66 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"journey_days": {
+                  Row: {
+                    "date": string,"distance_m": number,"journey_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "date": string,"distance_m": number,"journey_id": string,"user_id": string
+                  }
+                  Update: {
+                    "date"?: string,"distance_m"?: number,"journey_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "journey_days_journey_id_fkey"
+      columns: ["journey_id"]
+isOneToOne: false
+      referencedRelation: "journeys"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"journey_milestones": {
+                  Row: {
+                    "city": string,"journey_id": string,"mile": number,"passed_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city": string,"journey_id": string,"mile": number,"passed_at"?: string
+                  }
+                  Update: {
+                    "city"?: string,"journey_id"?: string,"mile"?: number,"passed_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "journey_milestones_journey_id_fkey"
+      columns: ["journey_id"]
+isOneToOne: false
+      referencedRelation: "journeys"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"journeys": {
+                  Row: {
+                    "completed_on": string | null,"created_at": string,"crew_id": string,"id": string,"route_id": string,"started_on": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_on"?: string | null,"created_at"?: string,"crew_id": string,"id"?: string,"route_id": string,"started_on": string
+                  }
+                  Update: {
+                    "completed_on"?: string | null,"created_at"?: string,"crew_id"?: string,"id"?: string,"route_id"?: string,"started_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "journeys_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"modifiers": {
                   Row: {
@@ -906,6 +986,20 @@ isOneToOne: false
 "app_now":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"challenge_apply":
+{ Args: { "p_challenge_id": string,"p_days": Json,"p_entries": Json,"p_status": string,"p_winners": (string)[] }; Returns: undefined
+                           },
+"challenge_create":
+{ Args: { "p_config": Json,"p_crew_id": string,"p_days": number,"p_invitees": (string)[],"p_start": string,"p_type": string,"p_user_id": string }; Returns: {
+              "challenge_id": string,"result": string
+            }[]
+                           },
+"challenge_mark_left":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"challenge_respond":
+{ Args: { "p_accept": boolean,"p_challenge_id": string,"p_user_id": string }; Returns: string
+                           },
 "comment_add":
 { Args: { "p_body": string,"p_game_id": string,"p_kind": string,"p_user_id": string }; Returns: string
                            },
@@ -933,6 +1027,25 @@ isOneToOne: false
                            },
 "flag_candidates":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"journey_apply":
+{ Args: { "p_completed": boolean,"p_journey_id": string,"p_milestones": Json }; Returns: undefined
+                           },
+"journey_meters":
+{ Args: { "p_journey_id": string }; Returns: number
+                           },
+"journey_start":
+{ Args: { "p_crew_id": string,"p_route_id": string,"p_user_id": string }; Returns: string
+                           },
+"journey_sync":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "journey_id": string,"meters": number,"route_id": string
+            }[]
+                           },
+"journey_totals":
+{ Args: { "p_crew_id": string,"p_from": string,"p_to": string }; Returns: {
+              "distance_m": number,"user_id": string
+            }[]
                            },
 "my_sync_status":
 { Args: Record<PropertyKey, never>; Returns: {

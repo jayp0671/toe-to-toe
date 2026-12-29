@@ -15,6 +15,9 @@ import {
   dayWindow,
   formatPoints,
   localDateOf,
+  METERS_PER_MILE,
+  ROUTES,
+  scoreTotals,
   seasonShape,
   toInstant,
   toResultsInput,
@@ -240,6 +243,8 @@ async function sync(player: Player, now: string): Promise<void> {
     }
     delivered.set(`${player.id}|${date}`, seen);
   }
+  // About 0.75 m a step, for the Journey.
+  const distance_m = steps.map((x) => ({ ...x, n: Math.floor((x.n * 3) / 4) }));
   await post(
     '/functions/v1/sync',
     {
@@ -248,7 +253,7 @@ async function sync(player: Player, now: string): Promise<void> {
       sent_at: now,
       device_tz: player.tz,
       shortcut_version: '1.0',
-      metrics: { steps },
+      metrics: { steps, distance_m },
     },
     player.key,
   );
@@ -289,6 +294,139 @@ async function voteOnCheat(seasonId: string, players: Player[], now: string): Pr
   for (const p of players.filter((x) => x !== cheater && x !== players[2])) {
     await post('/functions/v1/api/review/vote', { day_id: flag.id, vote: 'void' }, p.token);
   }
+}
+
+async function startChallenge(
+  crewId: string,
+  players: Player[],
+  type: 'race' | 'king_of_the_hill',
+  startDate: string,
+  days: number,
+): Promise<void> {
+  const [host, ...others] = players as [Player, ...Player[]];
+  const { challenge_id } = await post<{ challenge_id: string }>(
+    '/functions/v1/api/challenge/create',
+    {
+      crew_id: crewId,
+      type,
+      invitees: others.map((p) => p.id),
+      start_date: startDate,
+      days,
+      scoring: {},
+    },
+    host.token,
+  );
+  for (const p of others) {
+    await post('/functions/v1/api/challenge/respond', { challenge_id, accept: true }, p.token);
+  }
+}
+
+interface ChallengeRow {
+  type: string;
+  status: string;
+  start_date: string;
+  end_date: string;
+  winner: string | null;
+  challenge_entries: { user_id: string; left_on: string | null }[];
+}
+
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- the sort keys are fixed */
+/** Recomputes each winner from the stored days, apart from the engine's challenge code. */
+async function checkChallenges(crewId: string, players: Player[]): Promise<string[]> {
+  const all = await get<ChallengeRow[]>(
+    `/rest/v1/challenges?crew_id=eq.${crewId}&type=neq.consolation&select=*,challenge_entries(*)`,
+  );
+  const problems = all.length === 2 ? [] : [`expected 2 challenges, found ${all.length}`];
+  for (const c of all) {
+    const days = await get<
+      { user_id: string; local_date: string; steps: number; status: string }[]
+    >(
+      `/rest/v1/daily_stats?user_id=in.(${players.map((p) => p.id).join()})` +
+        `&local_date=gte.${c.start_date}&local_date=lte.${c.end_date}` +
+        '&select=user_id,local_date,steps,status',
+    );
+    const dates = [...new Set(days.map((d) => d.local_date))].sort();
+    const score = (id: string, date: string) => {
+      const day = days.find((d) => d.user_id === id && d.local_date === date);
+      if (day?.status === 'voided') return { points: 0, steps: 0 };
+      const result = scoreTotals(day?.steps ?? 0, 0);
+      return { points: result.totalHundredths, steps: result.steps };
+    };
+    const totals = c.challenge_entries
+      .filter((e) => !e.left_on || e.left_on > c.end_date)
+      .map((e) => {
+        let crowns = 0;
+        if (c.type === 'king_of_the_hill') {
+          for (const date of dates) {
+            const rivals = c.challenge_entries
+              .filter((o) => !o.left_on || date < o.left_on)
+              .map((o) => score(o.user_id, date));
+            const mine = score(e.user_id, date);
+            const beaten = rivals.some(
+              (r) => r.points > mine.points || (r.points === mine.points && r.steps > mine.steps),
+            );
+            if (mine.steps > 0 && !beaten) crowns += 1;
+          }
+        }
+        const scores = dates.map((date) => score(e.user_id, date));
+        return {
+          id: e.user_id,
+          key: [
+            crowns,
+            scores.reduce((sum, d) => sum + d.points, 0),
+            scores.reduce((sum, d) => sum + d.steps, 0),
+          ],
+        };
+      })
+      .sort((a, b) => b.key[0]! - a.key[0]! || b.key[1]! - a.key[1]! || b.key[2]! - a.key[2]!);
+    const winner = totals[0]?.id;
+    const name = players.find((p) => p.id === c.winner)?.name ?? '?';
+    console.log(`${c.type}: ${c.status}, winner ${name}`);
+    if (c.status !== 'completed' || c.winner !== winner) {
+      problems.push(`${c.type}: stored winner ${c.winner}, recomputed ${winner} (${c.status})`);
+    }
+  }
+  return problems;
+}
+
+/* eslint-enable @typescript-eslint/no-non-null-assertion */
+/** The marker moved by the locked distance, and each passed city was announced once. */
+async function checkJourney(crewId: string, players: Player[], startedOn: string) {
+  const journeys = await get<
+    {
+      completed_on: string | null;
+      journey_days: { distance_m: number }[];
+      journey_milestones: { mile: number }[];
+    }[]
+  >(`/rest/v1/journeys?crew_id=eq.${crewId}&select=*,journey_days(*),journey_milestones(*)`);
+  const [journey] = journeys;
+  const route = ROUTES[0];
+  if (!journey || !route) return ['the Journey never started'];
+  const locked = await get<{ user_id: string; distance_m: number }[]>(
+    `/rest/v1/daily_stats?user_id=in.(${players.map((p) => p.id).join()})` +
+      `&status=eq.locked&local_date=gte.${startedOn}&select=user_id,distance_m&limit=1000`,
+  );
+  const meters = locked.reduce((sum, d) => sum + d.distance_m, 0);
+  const moved = journey.journey_days.reduce((sum, d) => sum + d.distance_m, 0);
+  const miles = moved / METERS_PER_MILE;
+  const passed = route.waypoints.slice(1).filter((w) => w.mile <= miles);
+  const queue = await get<{ user_id: string; dedupe_key: string }[]>(
+    `/rest/v1/notification_queue?type=eq.journey&user_id=in.(${players.map((p) => p.id).join()})` +
+      '&select=user_id,dedupe_key',
+  );
+  console.log(`journey: ${miles.toFixed(1)} mi, ${journey.journey_milestones.length} milestones`);
+  const problems: string[] = [];
+  // Locks after the route finished don't move a finished Journey.
+  if (!journey.completed_on && moved !== meters) {
+    problems.push(`journey moved ${moved} m, locked days add to ${meters} m`);
+  }
+  if (journey.journey_milestones.length !== passed.length) {
+    problems.push(`expected ${passed.length} milestones, got ${journey.journey_milestones.length}`);
+  }
+  if (new Set(queue.map((n) => `${n.user_id}${n.dedupe_key}`)).size !== queue.length) {
+    problems.push('a milestone push repeated');
+  }
+  return problems;
 }
 
 async function main(): Promise<boolean> {
@@ -338,6 +476,23 @@ async function main(): Promise<boolean> {
         const quitter = players[2] as Player;
         await post('/functions/v1/api/season/leave', { season_id: season.id }, quitter.token);
         console.log(`  ${quitter.name} left on ${now.slice(0, 10)}`);
+      }
+      // A Race and a King of the Hill that run at the same time (§7.2).
+      if (now === at(4, '18:00')) {
+        for (const [type, days] of [
+          ['race', 7],
+          ['king_of_the_hill', 5],
+        ] as const) {
+          await startChallenge(crewId, players, type, first.plus({ days: 6 }).toISODate(), days);
+        }
+      }
+      // The commissioner sets off on the first day (§7.3).
+      if (now === at(0, '15:00')) {
+        await post(
+          '/functions/v1/api/journey/start',
+          { crew_id: crewId, route_id: 'nyc-miami' },
+          commissioner.token,
+        );
       }
       for (const p of players) if (now >= at(0, '00:00') && wantsSync(p, now)) await sync(p, now);
       await job('jobs-season');
@@ -530,6 +685,8 @@ async function main(): Promise<boolean> {
         .map(([t, n]) => `${t} ${n}`)
         .join(', ')}`,
     );
+    problems.push(...(await checkChallenges(crewId, players)));
+    problems.push(...(await checkJourney(crewId, players, at(0, '00:00').slice(0, 10))));
     if (state?.status !== 'final') problems.push(`season ended as ${state?.status}, not final`);
 
     console.log(

@@ -16,3 +16,5 @@ export * from './account.ts';
 export * from './scoring.ts';
 export * from './season.ts';
 export * from './social.ts';
+export * from './challenge.ts';
+export * from './journey.ts';

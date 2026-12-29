@@ -3,9 +3,11 @@
  * noon, finalize games and Crew Games, and update standings. Catch-up and idempotent.
  */
 import { computeSeasonResults, flagReasons, voidsDay } from '../../../packages/engine/src/index.ts';
+import { runChallenges } from '../_shared/challenges_job.ts';
 import { refuseCron } from '../_shared/cron.ts';
 import type { Db } from '../_shared/db.ts';
 import { json } from '../_shared/http.ts';
+import { runJourneys } from '../_shared/journey_job.ts';
 import { notify, type PushSender } from '../_shared/notify.ts';
 import { loadSeason } from '../_shared/season_data.ts';
 
@@ -44,6 +46,8 @@ export async function runTickJob(db: Db): Promise<void> {
     if (applied.error) throw new Error(applied.error.message);
   }
   await runPlayoffs(db);
+  await runChallenges(db);
+  await runJourneys(db);
 }
 
 /** Flags newly locked days and closes reviews past their 24 hours (§5.10), before any result. */

@@ -19,6 +19,9 @@
  *   POST /api/day/note         {day_id, text}: explain your own flagged day.
  *   POST /api/react            {game_id, emoji or text}: a reaction or one line on a game card.
  *   POST /api/nudge            {to}: a push to a crew member, one per pair per day.
+ *   POST /api/challenge/create  {crew_id, type, invitees, start_date, days, scoring}
+ *   POST /api/challenge/respond {challenge_id, accept}
+ *   POST /api/journey/start     {crew_id, route_id}: commissioner, when no route is under way.
  *   POST /api/test/clock       {now}: move the fake clock. 404 unless test mode is already on, which it
  *                              never is in production.
  *   POST /api/account/delete   {confirm: "DELETE"}
@@ -32,6 +35,11 @@ import {
   deleteAccountSchema,
   pushPrefsSchema,
 } from '../../../packages/engine/src/schemas/account.ts';
+import {
+  challengeCreateSchema,
+  challengeRespondSchema,
+} from '../../../packages/engine/src/schemas/challenge.ts';
+import { journeyStartSchema } from '../../../packages/engine/src/schemas/journey.ts';
 import { pushSubscribeSchema } from '../../../packages/engine/src/schemas/push.ts';
 import {
   cancelSeasonSchema,
@@ -89,6 +97,9 @@ const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/day/note': { POST: dayNote },
   '/react': { POST: react },
   '/nudge': { POST: nudge },
+  '/challenge/create': { POST: createChallenge },
+  '/challenge/respond': { POST: respondChallenge },
+  '/journey/start': { POST: startJourney },
   '/test/clock': { POST: testClock },
   '/account/delete': { POST: deleteAccount },
 };
@@ -407,6 +418,71 @@ async function nudge({
   if (data !== 'ok') return fail(404, 'not_found', 'They are not in your crew.');
   await dispatchDue(db, send);
   return json(200, { ok: true });
+}
+
+const CHALLENGE_ERRORS: Record<string, [number, string]> = {
+  forbidden: [403, 'You are not in that crew.'],
+  bad_dates: [400, 'Pick a start date from today to 30 days ahead, for 1 to 14 days.'],
+  bad_invitees: [400, 'Invite at least one person from your crew.'],
+  not_found: [404, 'That challenge was not found.'],
+  closed: [409, 'It is too late to change your answer.'],
+};
+
+function challengeError(result: string): Response {
+  const [status, message] = CHALLENGE_ERRORS[result] ?? [500, 'Could not save.'];
+  return fail(status, result, message);
+}
+
+async function createChallenge({
+  db,
+  userId,
+  req,
+  send,
+}: Ctx & { send: PushSender | null }): Promise<Response> {
+  const input = await body(req, challengeCreateSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('challenge_create', {
+    p_user_id: userId,
+    p_crew_id: input.crew_id,
+    p_type: input.type,
+    p_invitees: input.invitees,
+    p_start: input.start_date,
+    p_days: input.days,
+    p_config: input.scoring,
+  });
+  if (error) throw new Error(error.message);
+  const row = data[0];
+  if (!row) throw new Error('challenge_create returned nothing');
+  if (row.result !== 'ok') return challengeError(row.result);
+  await dispatchDue(db, send);
+  return json(200, { ok: true, challenge_id: row.challenge_id });
+}
+
+async function respondChallenge({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, challengeRespondSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('challenge_respond', {
+    p_user_id: userId,
+    p_challenge_id: input.challenge_id,
+    p_accept: input.accept,
+  });
+  if (error) throw new Error(error.message);
+  return data === 'ok' ? json(200, { ok: true }) : challengeError(String(data));
+}
+
+async function startJourney({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, journeyStartSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('journey_start', {
+    p_user_id: userId,
+    p_crew_id: input.crew_id,
+    p_route_id: input.route_id,
+  });
+  if (error) throw new Error(error.message);
+  if (data === 'ok') return json(200, { ok: true });
+  return data === 'active'
+    ? fail(409, 'active', 'A route is already under way.')
+    : fail(403, 'forbidden', 'Only the commissioner can do that.');
 }
 
 async function testClock({ db, req }: Ctx): Promise<Response> {

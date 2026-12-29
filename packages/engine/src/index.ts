@@ -140,3 +140,21 @@ export {
   type NotifyPlayer,
   type PlannedNotification,
 } from './notifications.ts';
+export {
+  CHALLENGE_MAX_DAYS,
+  challengeDates,
+  computeChallenge,
+  type ChallengeEntry,
+  type ChallengeInput,
+  type ChallengeResult,
+  type ChallengeStanding,
+  type ChallengeType,
+} from './challenges.ts';
+export {
+  journeyProgress,
+  METERS_PER_MILE,
+  routeLine,
+  routePoint,
+  type JourneyProgress,
+} from './journey.ts';
+export { ROUTES, type Route, type Waypoint } from './routes.ts';

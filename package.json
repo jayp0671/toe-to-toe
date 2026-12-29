@@ -22,7 +22,7 @@
     "smoke": "tsx scripts/smoke.ts",
     "sync-report": "tsx scripts/sync-report.ts",
     "restore-drill": "tsx scripts/restore-drill.ts",
-    "gen:routes": "node scripts/not-implemented.mjs gen:routes",
+    "gen:routes": "tsx scripts/gen-routes.ts",
     "gen:types": "supabase gen types typescript --local > packages/engine/src/database.types.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:db && pnpm test:functions",
     "prepare": "lefthook install",
