@@ -106,3 +106,10 @@ export {
   type SeasonShape,
 } from './scheduler.ts';
 export { drawModifiers, type DrawInput } from './modifiers.ts';
+export {
+  computeSeasonResults,
+  type GameOutcome,
+  type LockedDay,
+  type SeasonResults,
+  type SeasonResultsInput,
+} from './season-results.ts';

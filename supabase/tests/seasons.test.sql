@@ -1,7 +1,7 @@
 -- P2.4: season rows are readable by the crew only, writable by no client, and modifiers stay hidden
 -- until 8 PM the night before in the reader's zone.
 begin;
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email)
 select ('00000000-0000-4000-f100-' || lpad(n::text, 12, '0'))::uuid, 's' || n || '@seasons.test'
@@ -31,6 +31,7 @@ select throws_ok($$insert into public.games (season_id, date, player_a, player_b
   '42501', null, 'clients cannot write games');
 select throws_ok($$select public.season_publish('00000000-0000-4000-f200-000000000001', '[]', '[]')$$,
   '42501', null, 'clients cannot call lifecycle functions');
+select throws_ok('select public.tick_days()', '42501', null, 'clients cannot run jobs');
 reset role;
 update public.app_config set fake_now = '2027-01-10T00:00:00Z';
 set local role authenticated;

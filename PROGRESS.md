@@ -76,3 +76,5 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - Ask Jay (P2.4): how does a mid-month first season start (who triggers it, when do sign-ups
   lock)? Leaving mid-season: does yesterday's not-yet-locked game stand [yes]? May a modifier
   type repeat in a season [yes]?
+- P2.5 done: `jobs-tick`, `season-results.ts`; seasons move to `rest` when the regular season is
+  decided. Flags/review come in P4.4.

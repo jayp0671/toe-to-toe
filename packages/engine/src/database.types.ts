@@ -456,6 +456,9 @@ isOneToOne: false
               "home_tz": string,"last_sync_at": string,"today": string,"yesterday": string
             }[]
                            },
+"season_apply_results":
+{ Args: { "p_crew": Json,"p_draws": Json,"p_games": Json,"p_players": Json,"p_season_id": string }; Returns: undefined
+                           },
 "season_leave":
 { Args: { "p_season_id": string,"p_user_id": string }; Returns: string
                            },
@@ -470,6 +473,9 @@ isOneToOne: false
                            },
 "season_signup":
 { Args: { "p_home_tz": string,"p_season_id": string,"p_user_id": string }; Returns: string
+                           },
+"season_tick_data":
+{ Args: { "p_season_id": string }; Returns: Json
                            },
 "seasons_open_due":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -487,6 +493,9 @@ isOneToOne: false
                            },
 "sync_key_rotate":
 { Args: { "p_key_hash": string,"p_user_id": string }; Returns: undefined
+                           },
+"tick_days":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            }
           }
           Enums: {
