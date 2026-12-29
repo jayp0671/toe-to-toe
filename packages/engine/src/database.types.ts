@@ -1141,6 +1141,9 @@ isOneToOne: false
 "season_signup":
 { Args: { "p_home_tz": string,"p_season_id": string,"p_user_id": string }; Returns: string
                            },
+"season_start_short":
+{ Args: { "p_crew_id": string,"p_start": string,"p_user_id": string }; Returns: string
+                           },
 "season_tick_data":
 { Args: { "p_season_id": string }; Returns: Json
                            },

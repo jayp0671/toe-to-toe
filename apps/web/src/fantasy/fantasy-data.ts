@@ -77,7 +77,13 @@ export interface FantasyData {
   /** The season being played or just played, if any. */
   season: Season | null;
   /** A season taking sign-ups. */
-  signup: { id: string; month: string; joined: boolean; players: number } | null;
+  signups: {
+    id: string;
+    month: string;
+    startDate: string;
+    joined: boolean;
+    players: number;
+  }[];
   players: FantasyPlayer[];
   games: Game[];
   series?: BracketSeries[];
@@ -91,7 +97,7 @@ export interface FantasyData {
 
 const EMPTY: FantasyData = {
   season: null,
-  signup: null,
+  signups: [],
   players: [],
   games: [],
   byes: [],
@@ -125,7 +131,9 @@ async function load(
   const [seasons, members, synced] = await Promise.all([
     client
       .from('seasons')
-      .select('id, month, status, bracket_size, scoring_config, crew_game_on, champion_id')
+      .select(
+        'id, month, start_date, status, bracket_size, scoring_config, crew_game_on, champion_id',
+      )
       .eq('crew_id', crewId)
       .order('month', { ascending: false })
       .limit(seasonId ? 1000 : 3)
@@ -140,21 +148,21 @@ async function load(
   const current = seasonId
     ? seasons.find((s) => s.id === seasonId)
     : seasons.find((s) => !['draft', 'signup', 'cancelled'].includes(s.status));
-  const open = seasons.find((s) => s.status === 'signup');
-
-  let signup: FantasyData['signup'] = null;
-  if (open) {
+  // A short first season and next month's can be open at once, soonest first.
+  const signups: FantasyData['signups'] = [];
+  for (const open of seasons.filter((s) => s.status === 'signup').reverse()) {
     const joined = ok(
       await client.from('season_players').select('user_id').eq('season_id', open.id),
     );
-    signup = {
+    signups.push({
       id: open.id,
       month: open.month,
+      startDate: open.start_date,
       joined: joined.some((p) => p.user_id === userId),
       players: joined.length,
-    };
+    });
   }
-  if (!current) return { ...EMPTY, signup };
+  if (!current) return { ...EMPTY, signups };
 
   const [entries, games, byes, revealed, series] = await Promise.all([
     client.from('season_players').select('*').eq('season_id', current.id).then(ok),
@@ -211,7 +219,7 @@ async function load(
       crewGameOn: current.crew_game_on,
       championId: current.champion_id,
     },
-    signup,
+    signups,
     players,
     games: games.map((g) => ({
       id: g.id,

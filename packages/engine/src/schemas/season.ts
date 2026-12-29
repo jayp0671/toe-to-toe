@@ -30,3 +30,4 @@ export const removePlayerSchema = z.object({
   confirm: z.literal('REMOVE'),
 });
 export const cancelSeasonSchema = z.object({ season_id: z.uuid(), confirm: z.literal('CANCEL') });
+export const shortSeasonSchema = z.object({ crew_id: z.guid(), start_date: z.iso.date() });

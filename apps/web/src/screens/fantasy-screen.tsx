@@ -67,16 +67,17 @@ function Fantasy({ client, profile }: Me) {
   return (
     <>
       <FantasyTabs value={tab} onChange={(next) => setParams({ tab: next }, { replace: true })} />
-      {data.signup && (
+      {data.signups.map((signup) => (
         <SignupCard
-          signup={data.signup}
+          key={signup.id}
+          signup={signup}
           homeTz={profile.default_tz}
           onJoin={() =>
-            post('season/signup', { season_id: data.signup?.id, home_tz: profile.default_tz })
+            post('season/signup', { season_id: signup.id, home_tz: profile.default_tz })
           }
-          onLeave={() => post('season/leave', { season_id: data.signup?.id })}
+          onLeave={() => post('season/leave', { season_id: signup.id })}
         />
-      )}
+      ))}
       {tab === 'Matchup' ? (
         <MatchupTab data={data} userId={profile.id} now={now} />
       ) : tab === 'Schedule' ? (

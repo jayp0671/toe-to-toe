@@ -198,3 +198,19 @@ export function buildSeason({ players, monthStart, daysInMonth, seed }: SeasonIn
   }
   throw new Error(`Could not build a schedule for seed ${seed}`);
 }
+
+/**
+ * The start dates a mid-month first season can still take (§5.8): later this month, before that
+ * date's 8 PM sign-up lock on the night before, leaving 7 regular days, a rest day and the playoffs.
+ */
+export function shortSeasonWindow(
+  now: string,
+  crewTz: string,
+): { min: LocalDate; max: LocalDate } | null {
+  const local = DateTime.fromISO(now, { zone: crewTz });
+  if (!local.isValid) return null;
+  const min = local.plus({ days: local.hour >= 20 ? 2 : 1 });
+  const max = local.endOf('month').minus({ days: MIN_REGULAR_DAYS + 3 });
+  const [from, to] = [min.toISODate(), max.toISODate()];
+  return from && to && from <= to ? { min: from, max: to } : null;
+}

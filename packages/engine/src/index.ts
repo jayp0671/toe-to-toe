@@ -100,6 +100,7 @@ export {
   MIN_PLAYERS,
   MIN_REGULAR_DAYS,
   seasonShape,
+  shortSeasonWindow,
   type Season,
   type SeasonDay,
   type SeasonInput,

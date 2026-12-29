@@ -56,7 +56,7 @@ const data: FantasyData = {
     config: DEFAULT_SCORING_CONFIG,
     crewGameOn: true,
   },
-  signup: null,
+  signups: [],
   players: [player('me', 'Jay'), player('priya', 'Priya')],
   games: [
     game('2027-01-09', { status: 'final', scoreA: 10500, scoreB: 9000, winner: 'me' }),

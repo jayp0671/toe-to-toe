@@ -13,6 +13,7 @@
  *   POST /api/season/leave     {season_id}: withdraw, or become Inactive after the lock.
  *   POST /api/admin/settings   {season_id, scoring, modifiers, crew_game_on}: commissioner, before
  *                              the roster lock.
+ *   POST /api/admin/short-season   {crew_id, start_date}: commissioner, a first season mid-month.
  *   POST /api/admin/remove-player  {season_id, user_id, confirm: "REMOVE"}: commissioner.
  *   POST /api/admin/cancel-season  {season_id, confirm: "CANCEL"}: commissioner.
  *   POST /api/review/vote      {day_id, vote}: "void" or "stand" on another player's flagged day.
@@ -47,6 +48,7 @@ import {
   seasonLeaveSchema,
   seasonSettingsSchema,
   seasonSignupSchema,
+  shortSeasonSchema,
 } from '../../../packages/engine/src/schemas/season.ts';
 import {
   dayNoteSchema,
@@ -92,6 +94,7 @@ const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/season/signup': { POST: seasonSignup },
   '/season/leave': { POST: seasonLeave },
   '/admin/settings': { POST: seasonSettings },
+  '/admin/short-season': { POST: shortSeason },
   '/admin/remove-player': { POST: removePlayer },
   '/admin/cancel-season': { POST: cancelSeason },
   '/review/vote': { POST: reviewVote },
@@ -361,6 +364,26 @@ async function seasonSettings({ db, userId, req }: Ctx): Promise<Response> {
     p_crew_game: input.crew_game_on,
   });
   return seasonResult(data, error);
+}
+
+const SHORT_SEASON_ERRORS: Record<string, [number, string]> = {
+  forbidden: [403, 'Only the commissioner can start a season.'],
+  bad_date: [400, 'Pick a later day this month, with at least 11 days left.'],
+  not_first: [409, 'Only a first season can start mid-month.'],
+};
+
+async function shortSeason({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, shortSeasonSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('season_start_short', {
+    p_user_id: userId,
+    p_crew_id: input.crew_id,
+    p_start: input.start_date,
+  });
+  if (error) throw new Error(error.message);
+  if (data === 'ok') return json(200, { ok: true });
+  const [status, message] = SHORT_SEASON_ERRORS[data] ?? [500, 'Could not save.'];
+  return fail(status, data, message);
 }
 
 async function removePlayer({ db, userId, req }: Ctx): Promise<Response> {
