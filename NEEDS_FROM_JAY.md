@@ -90,7 +90,7 @@ could land on the wrong day if the hosted runtime is also old. Check this on sta
 - [ ] P4.1: test push to your iPhone (Home Screen app, notifications allowed). Tapping opens Fantasy.
       `curl -X POST https://<ref>.supabase.co/functions/v1/push -H "CRON_SECRET: <secret>" -d '{"test_user_id":"<your user id>"}'`
 - [ ] P4.5: two phones trade reactions live, and a nudge arrives.
-- [ ] After pushing, check the CI run is green (it runs e2e on WebKit; here only Chromium exists).
+- [x] CI is green on this branch (includes the e2e suite on WebKit).
 
 ## Phase 4 decisions (please review)
 
