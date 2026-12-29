@@ -472,6 +472,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"season_audit_log": {
+                  Row: {
+                    "action": string,"actor": string | null,"after": Json | null,"at": string,"before": Json | null,"id": number,"season_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "action"?: string | null,"actor"?: string | null,"after"?: Json | null,"at"?: string | null,"before"?: Json | null,"id"?: number | null,"season_id"?: string | null
+                         }
+                        Update: {
+                           "action"?: string | null,"actor"?: string | null,"after"?: Json | null,"at"?: string | null,"before"?: Json | null,"id"?: number | null,"season_id"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "audit_log_actor_fkey"
+      columns: ["actor"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "audit_log_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {
@@ -508,6 +534,9 @@ isOneToOne: false
 "season_apply_results":
 { Args: { "p_crew": Json,"p_draws": Json,"p_games": Json,"p_players": Json,"p_season_id": string }; Returns: undefined
                            },
+"season_cancel":
+{ Args: { "p_actor": string,"p_season_id": string }; Returns: string
+                           },
 "season_leave":
 { Args: { "p_season_id": string,"p_user_id": string }; Returns: string
                            },
@@ -516,6 +545,9 @@ isOneToOne: false
                            },
 "season_publish":
 { Args: { "p_days": Json,"p_modifiers": Json,"p_season_id": string }; Returns: string
+                           },
+"season_remove_player":
+{ Args: { "p_actor": string,"p_season_id": string,"p_user_id": string }; Returns: string
                            },
 "season_settings":
 { Args: { "p_crew_game": boolean,"p_modifiers": Json,"p_scoring": Json,"p_season_id": string,"p_user_id": string }; Returns: string

@@ -3,11 +3,20 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 /** Top bar plus content for one screen (docs/PLAN.md Appendix B4). */
-export function Screen({ title, children }: { title: string; children: ReactNode }) {
+export function Screen({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <>
       <header className="flex min-h-11 items-center justify-between gap-3 px-4 pt-2">
-        <h1 className="text-title">{title}</h1>
+        <h1 className="text-title flex-1">{title}</h1>
+        {action}
         <Link
           to="/profile"
           aria-label="Open profile"

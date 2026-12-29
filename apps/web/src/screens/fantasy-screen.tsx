@@ -13,6 +13,8 @@ import { ScheduleTab } from '../fantasy/schedule-tab.tsx';
 import { SignupCard } from '../fantasy/signup-card.tsx';
 import { StandingsTab } from '../fantasy/standings-tab.tsx';
 import { BracketTab } from '../fantasy/bracket-tab.tsx';
+import { HistoryTab } from '../fantasy/history-tab.tsx';
+import { SettingsGear } from '../fantasy/settings-gear.tsx';
 import { apiPost } from '../lib/api.ts';
 
 type Me = NonNullable<ReturnType<typeof useMe>>;
@@ -31,7 +33,7 @@ function useNow(): string {
 export function FantasyScreen() {
   const me = useMe();
   return (
-    <Screen title="Fantasy">
+    <Screen title="Fantasy" action={me && <SettingsGear {...me} />}>
       {me ? <Fantasy {...me} /> : <EmptyState message="Sign in to play." />}
     </Screen>
   );
@@ -80,6 +82,8 @@ function Fantasy({ client, profile }: Me) {
         <StandingsTab data={data} userId={profile.id} />
       ) : tab === 'Bracket' ? (
         <BracketTab data={data} userId={profile.id} now={now} />
+      ) : tab === 'History' ? (
+        <HistoryTab client={client} userId={profile.id} />
       ) : (
         <EmptyState message={`${tab} is coming soon.`} />
       )}

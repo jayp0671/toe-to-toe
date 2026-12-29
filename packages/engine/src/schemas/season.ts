@@ -24,3 +24,9 @@ export const seasonSettingsSchema = z.object({
   modifiers: ModifierConfigSchema,
   crew_game_on: z.boolean(),
 });
+export const removePlayerSchema = z.object({
+  season_id: z.uuid(),
+  user_id: z.uuid(),
+  confirm: z.literal('REMOVE'),
+});
+export const cancelSeasonSchema = z.object({ season_id: z.uuid(), confirm: z.literal('CANCEL') });

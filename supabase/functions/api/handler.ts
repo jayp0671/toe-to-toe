@@ -13,6 +13,8 @@
  *   POST /api/season/leave     {season_id}: withdraw, or become Inactive after the lock.
  *   POST /api/admin/settings   {season_id, scoring, modifiers, crew_game_on}: commissioner, before
  *                              the roster lock.
+ *   POST /api/admin/remove-player  {season_id, user_id, confirm: "REMOVE"}: commissioner.
+ *   POST /api/admin/cancel-season  {season_id, confirm: "CANCEL"}: commissioner.
  *   POST /api/account/delete   {confirm: "DELETE"}
  */
 import {
@@ -26,6 +28,8 @@ import {
 } from '../../../packages/engine/src/schemas/account.ts';
 import { pushSubscribeSchema } from '../../../packages/engine/src/schemas/push.ts';
 import {
+  cancelSeasonSchema,
+  removePlayerSchema,
   seasonLeaveSchema,
   seasonSettingsSchema,
   seasonSignupSchema,
@@ -59,6 +63,8 @@ const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/season/signup': { POST: seasonSignup },
   '/season/leave': { POST: seasonLeave },
   '/admin/settings': { POST: seasonSettings },
+  '/admin/remove-player': { POST: removePlayer },
+  '/admin/cancel-season': { POST: cancelSeason },
   '/account/delete': { POST: deleteAccount },
 };
 
@@ -242,8 +248,8 @@ async function savePrefs({ db, userId, req }: Ctx): Promise<Response> {
 
 const SEASON_ERRORS: Record<string, [number, string]> = {
   not_found: [404, 'That season was not found.'],
-  closed: [409, 'Sign-ups and settings are closed for this season.'],
-  forbidden: [403, 'Only the commissioner can change settings.'],
+  closed: [409, 'That can no longer be changed for this season.'],
+  forbidden: [403, 'Only the commissioner can do that.'],
 };
 
 function seasonResult(data: unknown, error: { message: string } | null): Response {
@@ -283,6 +289,27 @@ async function seasonSettings({ db, userId, req }: Ctx): Promise<Response> {
     p_scoring: input.scoring,
     p_modifiers: input.modifiers,
     p_crew_game: input.crew_game_on,
+  });
+  return seasonResult(data, error);
+}
+
+async function removePlayer({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, removePlayerSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('season_remove_player', {
+    p_actor: userId,
+    p_season_id: input.season_id,
+    p_user_id: input.user_id,
+  });
+  return seasonResult(data, error);
+}
+
+async function cancelSeason({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, cancelSeasonSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('season_cancel', {
+    p_actor: userId,
+    p_season_id: input.season_id,
   });
   return seasonResult(data, error);
 }

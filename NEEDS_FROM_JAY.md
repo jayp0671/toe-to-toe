@@ -46,11 +46,14 @@ could land on the wrong day if the hosted runtime is also old. Check this on sta
 
 ## Phase 3 decisions (please review)
 
-| Question                                                    | What the code does                                                      |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Someone leaves during the rest day(s)                       | Next eligible player takes the seed                                     |
-| Leaving during playoffs, game days already ended            | Those games stand; then the opponent advances                           |
-| Both players in a series leave                              | Nobody advances; the other semifinal winner is champion, or no champion |
-| Modifiers in playoffs (when the commissioner turns them on) | Drawn from the same per-season count, over regular + playoff days       |
-| Consolation Race tie                                        | More steps, then better regular-season rank; leavers can't win          |
-| When a season is "final"                                    | Once the champion is decided and every Consolation Race day is locked   |
+| Question                                                    | What the code does                                                                 |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Someone leaves during the rest day(s)                       | Next eligible player takes the seed                                                |
+| Leaving during playoffs, game days already ended            | Those games stand; then the opponent advances                                      |
+| Both players in a series leave                              | Nobody advances; the other semifinal winner is champion, or no champion            |
+| Modifiers in playoffs (when the commissioner turns them on) | Drawn from the same per-season count, over regular + playoff days                  |
+| Consolation Race tie                                        | More steps, then better regular-season rank; leavers can't win                     |
+| When a season is "final"                                    | Once the champion is decided and every Consolation Race day is locked              |
+| Remove player                                               | Removes from the season only, not the crew; before the lock they can sign up again |
+| Cancel season                                               | Allowed until a champion is decided; sign-ups for that month don't reopen          |
+| "Short-season start" setting                                | Not on the commissioner screen (mid-month first season still not built)            |

@@ -90,3 +90,5 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
   (8 players, ET+PT, seed 7) passes with semis Jan 26-28 and final Jan 29-31.
 - Cloud setup: `npm i -g deno@2`; after adding engine files restart Supabase (stop/start).
 - P3.2 done: Bracket sub-tab (projected bracket, series dots, champion, confetti).
+- P3.3 done: remove-player, cancel-season, commissioner screen (gear), season audit log (view
+  `season_audit_log`), `--chaos` dropout in sim (9 players ET+AT seed 3 passes).

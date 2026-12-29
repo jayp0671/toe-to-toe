@@ -315,6 +315,12 @@ async function main(): Promise<boolean> {
     let count = 0;
     for (const now of ticks(at(-1, '00:00'), at(lastDay + 2, '00:00'))) {
       await setClock(now);
+      // Chaos: one player drops out partway through the regular season (§5.8).
+      if (args.chaos && now === at(9, '18:00')) {
+        const quitter = players[2] as Player;
+        await post('/functions/v1/api/season/leave', { season_id: season.id }, quitter.token);
+        console.log(`  ${quitter.name} left on ${now.slice(0, 10)}`);
+      }
       for (const p of players) if (now >= at(0, '00:00') && wantsSync(p, now)) await sync(p, now);
       await job('jobs-season');
       await job('jobs-tick');
@@ -408,6 +414,19 @@ async function main(): Promise<boolean> {
     }
     if (games.length !== (PLAYERS * shape.games) / 2 || byes.length !== PLAYERS * shape.byes) {
       problems.push(`expected ${shape.games} games and ${shape.byes} byes each`);
+    }
+    if (args.chaos) {
+      const quitter = (players[2] as Player).id;
+      const from = data.players.find((p) => p.id === quitter)?.inactive_from ?? '';
+      const after = allGames.filter(
+        (g) => g.date >= from && (g.player_a === quitter || g.player_b === quitter),
+      );
+      if (!from || after.length === 0 || after.some((g) => !g.is_forfeit || g.winner === quitter)) {
+        problems.push('the dropout’s remaining games are not all forfeits');
+      }
+      if (crew.some((c) => c.user_id === quitter && c.date >= from)) {
+        problems.push('the dropout is still in the Crew Game');
+      }
     }
     if (state?.status !== 'final') problems.push(`season ended as ${state?.status}, not final`);
 

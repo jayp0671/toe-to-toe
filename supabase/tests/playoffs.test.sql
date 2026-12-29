@@ -1,7 +1,7 @@
 -- P3.1: the bracket writer is safe to repeat, drops Game 3 after 2-0 and keeps results, and the
 -- Consolation Race is readable by the crew only.
 begin;
-select plan(9);
+select plan(11);
 
 insert into auth.users (id, email)
 select ('00000000-0000-4000-f300-' || lpad(n::text, 12, '0'))::uuid, 'p' || n || '@playoffs.test'
@@ -63,12 +63,15 @@ select is((select champion_id::text from public.seasons
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-f300-000000000001","role":"authenticated"}', true);
 set local role authenticated;
 select is((select count(*)::int from public.challenge_entries), 1, 'member reads the race');
+select ok((select count(*) from public.season_audit_log
+  where season_id = '00000000-0000-4000-f400-000000000001') > 0, 'member reads the season log');
 select throws_ok($$update public.challenges set winner = gen_random_uuid()$$,
   '42501', null, 'clients cannot write challenges');
 select throws_ok($$select public.season_apply_playoffs(gen_random_uuid(), '{}')$$,
   '42501', null, 'clients cannot write brackets');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-f300-000000000002","role":"authenticated"}', true);
 select is((select count(*)::int from public.challenges), 0, 'outsider: no race');
+select is((select count(*)::int from public.season_audit_log), 0, 'outsider: no log');
 
 select * from finish();
 rollback;
