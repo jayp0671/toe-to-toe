@@ -92,3 +92,4 @@ Read this first. Plan: `docs/PLAN.md`. Build prompts and checkpoints: `docs/PROM
 - P3.2 done: Bracket sub-tab (projected bracket, series dots, champion, confetti).
 - P3.3 done: remove-player, cancel-season, commissioner screen (gear), season audit log (view
   `season_audit_log`), `--chaos` dropout in sim (9 players ET+AT seed 3 passes).
+- P3.4 done: history views, careers, head-to-head, record book, trophies, season archive.

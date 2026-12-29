@@ -57,3 +57,9 @@ could land on the wrong day if the hosted runtime is also old. Check this on sta
 | Remove player                                               | Removes from the season only, not the crew; before the lock they can sign up again |
 | Cancel season                                               | Allowed until a champion is decided; sign-ups for that month don't reopen          |
 | "Short-season start" setting                                | Not on the commissioner screen (mid-month first season still not built)            |
+| Career "all-time record"                                    | Regular season; playoff record is shown separately. Cancelled seasons don't count  |
+| Average, best and worst game                                | Head-to-head games only (not byes)                                                 |
+| Crew Game MVP                                               | Best Crew record of a finished season, then more points; active players only       |
+| 7-day 10K streak badge                                      | Once per player, dated on the seventh day; season days only                        |
+| Tied record                                                 | The earliest holder keeps it                                                       |
+| P3.4 snapshot test                                          | Uses two hand-built seasons in pgTAP, not a sim seed                               |

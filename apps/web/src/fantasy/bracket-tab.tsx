@@ -11,6 +11,8 @@ interface Props {
   data: FantasyData;
   userId: string;
   now: string;
+  /** No confetti, for the season archive. */
+  quiet?: boolean;
 }
 
 interface Side {
@@ -18,7 +20,7 @@ interface Side {
   playerId: string | null;
 }
 
-export function BracketTab({ data, userId, now }: Props) {
+export function BracketTab({ data, userId, now, quiet }: Props) {
   const size = data.season?.bracketSize;
   if (!data.season || !size) return <EmptyState message="The bracket appears with a season." />;
   const series = data.series ?? [];
@@ -83,7 +85,7 @@ export function BracketTab({ data, userId, now }: Props) {
     <>
       {champion && (
         <div className="rounded-card bg-surface shadow-card flex flex-col items-center gap-2 p-4">
-          <Confetti />
+          {!quiet && <Confetti />}
           <Trophy aria-hidden className="text-accent-text size-12" />
           <p className="text-caption text-text-2">Champion</p>
           <p className="text-title">{playerOf(data, champion).name}</p>

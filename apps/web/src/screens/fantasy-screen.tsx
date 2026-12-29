@@ -1,4 +1,5 @@
 import { systemClock } from '@t2t/engine';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { useMe } from '../auth/session.tsx';
@@ -102,9 +103,18 @@ export function GameScreen() {
 }
 
 function OneGame({ client, profile, id }: Me & { id: string }) {
-  const season = useFantasyData(client, profile.id);
+  const own = useQuery({
+    queryKey: ['game-season', id],
+    queryFn: async () => {
+      const { data, error } = await client.from('games').select('season_id').eq('id', id);
+      if (error) throw new Error(error.message);
+      return data[0]?.season_id ?? '';
+    },
+  });
+  const seasonId = own.data || undefined;
+  const season = useFantasyData(client, profile.id, undefined, seasonId);
   const date = season.data?.games.find((g) => g.id === id)?.date;
-  const query = useFantasyData(client, profile.id, date);
+  const query = useFantasyData(client, profile.id, date, seasonId);
   const now = useNow();
   const data = date ? query.data : season.data;
   if (!data)

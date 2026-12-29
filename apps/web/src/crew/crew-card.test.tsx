@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { CrewCard } from './crew-card.tsx';
 
@@ -20,7 +21,11 @@ const crew = {
 describe('CrewCard', () => {
   it('lists members with last synced and leaves only after confirming', () => {
     const onLeave = vi.fn(async () => undefined);
-    render(<CrewCard crew={crew} userId="2" onLeave={onLeave} />);
+    render(
+      <MemoryRouter>
+        <CrewCard crew={crew} userId="2" onLeave={onLeave} />
+      </MemoryRouter>,
+    );
     const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(rows[0]).toContain('Jay · CommissionerNever synced');
     expect(rows[1]).toContain('Priya (you)Never synced');

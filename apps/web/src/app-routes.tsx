@@ -7,6 +7,7 @@ import { CommissionerScreen } from './screens/commissioner-screen.tsx';
 import { CrewScreen } from './screens/crew-screen.tsx';
 import { FantasyScreen, GameScreen } from './screens/fantasy-screen.tsx';
 import { JoinScreen } from './screens/join-screen.tsx';
+import { MemberScreen, RecordsScreen } from './screens/history-screens.tsx';
 import { PrivacyScreen } from './screens/privacy-screen.tsx';
 import { SyncSetupScreen } from './screens/sync-setup-screen.tsx';
 import { HomeScreen } from './screens/home-screen.tsx';
@@ -35,6 +36,8 @@ export function AppRoutes({ Gate = Open }: { Gate?: GateType }) {
         <Route path="challenges" element={<PlaceholderScreen title="Challenges" />} />
         <Route path="journey" element={<PlaceholderScreen title="Journey" />} />
         <Route path="crew" element={<CrewScreen />} />
+        <Route path="crew/member/:id" element={<MemberScreen />} />
+        <Route path="crew/records" element={<RecordsScreen />} />
         <Route path="sync-setup" element={<SyncSetupScreen />} />
         <Route path="join/:code" element={<JoinScreen />} />
         <Route path="profile" element={<ProfileScreen />} />

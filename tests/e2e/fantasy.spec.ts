@@ -120,6 +120,14 @@ test('a matchup goes live, finalizing and final', async ({ page }) => {
       .poll(() => page.evaluate(() => document.body.scrollWidth <= screen.width))
       .toBe(true);
 
+    await page.getByText('History', { exact: true }).click();
+    await expect(page.getByRole('list', { name: 'Scores' })).toContainText('Ana');
+    await expect(page.getByRole('list', { name: 'Audit log' })).toContainText('Game final');
+    await page.getByRole('link', { name: 'Crew' }).click();
+    await page.getByRole('link', { name: 'Record book and trophy room' }).click();
+    await expect(page.getByRole('list', { name: 'Records' })).toContainText('Highest game');
+    await page.getByRole('link', { name: 'Fantasy' }).click();
+
     await page.getByText('Schedule', { exact: true }).click();
     // This one-day season goes straight to a final against Ben, so take the earliest game.
     await page.getByRole('link', { name: 'vs Ben' }).first().click();

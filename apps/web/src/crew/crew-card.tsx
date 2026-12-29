@@ -1,5 +1,6 @@
 import { systemClock } from '@t2t/engine';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { Avatar } from '../components/avatar.tsx';
 import { Button } from '../components/button.tsx';
 import { Card } from '../components/card.tsx';
@@ -49,7 +50,7 @@ export function CrewCard({ crew, userId, onLeave }: Props) {
         {crew.members.map((m) => (
           <li key={m.id} className="flex items-center gap-3">
             <Avatar name={m.name} color={m.color} size={48} {...avatarProps(m.avatar_url)} />
-            <span>
+            <Link to={`/crew/member/${m.id}`} className="min-h-11 min-w-0 flex-1">
               <span className="block">
                 {m.name}
                 {m.id === userId && ' (you)'}
@@ -60,10 +61,13 @@ export function CrewCard({ crew, userId, onLeave }: Props) {
               <span className="text-footnote text-text-2">
                 {syncChipState(m.last_sync_at, now).label}
               </span>
-            </span>
+            </Link>
           </li>
         ))}
       </ul>
+      <Link to="/crew/records" className="text-accent-text flex min-h-11 items-center">
+        Record book and trophy room
+      </Link>
       <div className="mt-4 flex flex-col gap-2">
         <p className="text-footnote text-text-2 break-all">
           Invite code <strong data-testid="invite-code">{crew.invite_code}</strong> · {link}

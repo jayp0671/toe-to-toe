@@ -59,6 +59,18 @@ isOneToOne: false
       foreignKeyName: "audit_log_season_id_fkey"
       columns: ["season_id"]
 isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "audit_log_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "season_days"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "audit_log_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
       referencedRelation: "seasons"
       referencedColumns: ["id"]
     }
@@ -76,6 +88,18 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "byes_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "byes_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "season_days"
+      referencedColumns: ["season_id"]
+    },{
       foreignKeyName: "byes_season_id_fkey"
       columns: ["season_id"]
 isOneToOne: false
@@ -125,6 +149,18 @@ isOneToOne: false
       foreignKeyName: "challenges_season_id_fkey"
       columns: ["season_id"]
 isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "challenges_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "season_days"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "challenges_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
       referencedRelation: "seasons"
       referencedColumns: ["id"]
     }
@@ -142,6 +178,18 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "crew_games_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "crew_games_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "season_days"
+      referencedColumns: ["season_id"]
+    },{
       foreignKeyName: "crew_games_season_id_fkey"
       columns: ["season_id"]
 isOneToOne: false
@@ -231,6 +279,18 @@ isOneToOne: false
       foreignKeyName: "games_season_id_fkey"
       columns: ["season_id"]
 isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "games_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "season_days"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "games_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
       referencedRelation: "seasons"
       referencedColumns: ["id"]
     },{
@@ -277,6 +337,18 @@ isOneToOne: false
       foreignKeyName: "modifiers_season_id_fkey"
       columns: ["season_id"]
 isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "modifiers_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "season_days"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "modifiers_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
       referencedRelation: "seasons"
       referencedColumns: ["id"]
     }
@@ -317,6 +389,18 @@ isOneToOne: false
       foreignKeyName: "playoff_series_season_id_fkey"
       columns: ["season_id"]
 isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "playoff_series_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "season_days"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "playoff_series_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
       referencedRelation: "seasons"
       referencedColumns: ["id"]
     }
@@ -354,6 +438,18 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "season_players_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "season_players_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "season_days"
+      referencedColumns: ["season_id"]
+    },{
       foreignKeyName: "season_players_season_id_fkey"
       columns: ["season_id"]
 isOneToOne: false
@@ -458,13 +554,75 @@ isOneToOne: false
                 }
           }
           Views: {
-            "revealed_modifiers": {
+            "career_stats": {
+                  Row: {
+                    "average_score": number | null,"championships": number | null,"crew_id": string,"high_score": number | null,"longest_win_streak": number | null,"losses": number | null,"low_score": number | null,"playoff_losses": number | null,"playoff_wins": number | null,"points_for": number | null,"seasons": number | null,"ten_k_days": number | null,"ties": number | null,"user_id": string,"wins": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "seasons_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"head_to_head": {
+                  Row: {
+                    "crew_id": string,"losses": number | null,"opponent_id": string | null,"points_against": number | null,"points_for": number | null,"ties": number | null,"user_id": string | null,"wins": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "seasons_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"player_games": {
+                  Row: {
+                    "crew_id": string,"date": string,"game_id": string,"is_forfeit": boolean,"month": string,"opp_score": number | null,"opponent_id": string | null,"phase": string,"result": string | null,"score": number | null,"season_id": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "seasons_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"record_book": {
+                  Row: {
+                    "crew_id": string | null,"date": string | null,"opponent_id": string | null,"record": string | null,"user_id": string | null,"value": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"revealed_modifiers": {
                   Row: {
                     "date": string,"season_id": string,"type": string
                   }
                   ComputedFields: never
                   Relationships: [
                     {
+      foreignKeyName: "modifiers_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "modifiers_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "season_days"
+      referencedColumns: ["season_id"]
+    },{
       foreignKeyName: "modifiers_season_id_fkey"
       columns: ["season_id"]
 isOneToOne: false
@@ -494,7 +652,55 @@ isOneToOne: false
       foreignKeyName: "audit_log_season_id_fkey"
       columns: ["season_id"]
 isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "audit_log_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "season_days"
+      referencedColumns: ["season_id"]
+    },{
+      foreignKeyName: "audit_log_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
       referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"season_days": {
+                  Row: {
+                    "crew_id": string,"date": string,"season_id": string,"steps": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "seasons_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"trophies": {
+                  Row: {
+                    "badge": string | null,"crew_id": string | null,"date": string | null,"season_id": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"win_streaks": {
+                  Row: {
+                    "crew_id": string,"ended": string | null,"length": number | null,"started": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "seasons_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
       referencedColumns: ["id"]
     }
                   ]

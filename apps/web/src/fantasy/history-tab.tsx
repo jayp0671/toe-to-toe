@@ -6,6 +6,7 @@ import { EmptyState } from '../components/empty-state.tsx';
 import { Skeleton } from '../components/skeleton.tsx';
 import type { Client } from '../lib/supabase.ts';
 import { auditLabel } from './audit-log.ts';
+import { SeasonArchive } from './season-archive.tsx';
 
 function ok<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (result.error) throw new Error(result.error.message);
@@ -63,6 +64,7 @@ export function HistoryTab({ client, userId }: { client: Client; userId: string 
           ))}
         </select>
       </label>
+      <SeasonArchive key={season.id} client={client} userId={userId} seasonId={season.id} />
       <AuditLog client={client} seasonId={season.id} names={names} />
     </>
   );

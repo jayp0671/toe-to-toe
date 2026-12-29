@@ -6,6 +6,7 @@ import { Card } from '../components/card.tsx';
 import { EmptyState } from '../components/empty-state.tsx';
 import { Screen } from '../components/screen.tsx';
 import { SegmentedControl } from '../components/segmented-control.tsx';
+import { Career } from '../history/career.tsx';
 import { apiPost } from '../lib/api.ts';
 import { ProfileForm } from '../profile/profile-form.tsx';
 import { DeleteAccount } from '../settings/delete-account.tsx';
@@ -25,9 +26,7 @@ export function ProfileScreen() {
   }
   return (
     <Screen title="Profile">
-      <Card title="Career">
-        <p className="text-text-2">Stats appear after your first season.</p>
-      </Card>
+      <Career client={me.client} userId={me.profile.id} />
       <Card title="You and your home zone">
         <ProfileForm
           client={me.client}

@@ -104,7 +104,12 @@ function ok<T>(result: { data: T; error: { message: string } | null }): NonNulla
   return result.data as NonNullable<T>;
 }
 
-async function load(client: Client, userId: string, date?: string): Promise<FantasyData> {
+async function load(
+  client: Client,
+  userId: string,
+  date?: string,
+  seasonId?: string,
+): Promise<FantasyData> {
   const mine = ok(
     await client
       .from('crew_members')
@@ -121,7 +126,7 @@ async function load(client: Client, userId: string, date?: string): Promise<Fant
       .select('id, month, status, bracket_size, scoring_config, crew_game_on, champion_id')
       .eq('crew_id', crewId)
       .order('month', { ascending: false })
-      .limit(3)
+      .limit(seasonId ? 1000 : 3)
       .then(ok),
     client
       .from('crew_members')
@@ -130,7 +135,9 @@ async function load(client: Client, userId: string, date?: string): Promise<Fant
       .then(ok),
     client.rpc('crew_last_synced', { p_crew_id: crewId }).then(ok),
   ]);
-  const current = seasons.find((s) => !['draft', 'signup', 'cancelled'].includes(s.status));
+  const current = seasonId
+    ? seasons.find((s) => s.id === seasonId)
+    : seasons.find((s) => !['draft', 'signup', 'cancelled'].includes(s.status));
   const open = seasons.find((s) => s.status === 'signup');
 
   let signup: FantasyData['signup'] = null;
@@ -257,23 +264,23 @@ async function load(client: Client, userId: string, date?: string): Promise<Fant
 }
 
 /** The Fantasy tab's data, reloaded whenever a crew day or game changes. */
-export function useFantasyData(client: Client, userId: string, date?: string) {
+export function useFantasyData(client: Client, userId: string, date?: string, seasonId?: string) {
   const queries = useQueryClient();
   const query = useQuery({
-    queryKey: ['fantasy', userId, date ?? ''],
-    queryFn: () => load(client, userId, date),
+    queryKey: ['fantasy', userId, date ?? '', seasonId ?? ''],
+    queryFn: () => load(client, userId, date, seasonId),
   });
 
   useEffect(() => {
     const refresh = () => void queries.invalidateQueries({ queryKey: ['fantasy', userId] });
     const channel = client
-      .channel(`fantasy-${date ?? 'now'}`)
+      .channel(`fantasy-${date ?? 'now'}-${seasonId ?? ''}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'playoff_series' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_stats' }, refresh)
       .subscribe();
     return () => void client.removeChannel(channel);
-  }, [client, queries, userId, date]);
+  }, [client, queries, userId, date, seasonId]);
 
   return query;
 }
