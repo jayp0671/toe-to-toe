@@ -27,11 +27,18 @@ export async function runTickJob(db: Db): Promise<void> {
   await runJourneys(db);
 }
 
-/** Season statuses and the number of final games: changes whenever a pass moved something. */
+/**
+ * Season statuses and finished playoff games: what can open more work within the same run. Regular
+ * games are all decided in one pass, so they don't count (an extra pass costs function CPU time).
+ */
 async function seasonProgress(db: Db): Promise<string> {
   const [seasons, finals] = await Promise.all([
     db.from('seasons').select('id, status, champion_id').order('id'),
-    db.from('games').select('id', { count: 'exact', head: true }).eq('status', 'final'),
+    db
+      .from('games')
+      .select('id', { count: 'exact', head: true })
+      .eq('phase', 'playoff')
+      .eq('status', 'final'),
   ]);
   if (seasons.error) throw new Error(seasons.error.message);
   if (finals.error) throw new Error(finals.error.message);
