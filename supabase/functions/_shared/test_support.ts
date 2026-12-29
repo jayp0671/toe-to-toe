@@ -167,3 +167,12 @@ export async function createTestCrew(db: Db, size: number): Promise<TestCrew> {
     },
   };
 }
+
+/** The local API URL and anon key, for tests that act as a signed-in browser. */
+export async function testStatus(): Promise<{ url: string; anonKey: string }> {
+  const status = await localStatus();
+  const url = Deno.env.get('SUPABASE_URL') ?? status['API_URL'];
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? status['ANON_KEY'];
+  if (!url || !anonKey) throw new Error('Could not find the local Supabase URL and anon key.');
+  return { url, anonKey };
+}

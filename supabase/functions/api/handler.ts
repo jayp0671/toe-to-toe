@@ -17,6 +17,8 @@
  *   POST /api/admin/cancel-season  {season_id, confirm: "CANCEL"}: commissioner.
  *   POST /api/review/vote      {day_id, vote}: "void" or "stand" on another player's flagged day.
  *   POST /api/day/note         {day_id, text}: explain your own flagged day.
+ *   POST /api/react            {game_id, emoji or text}: a reaction or one line on a game card.
+ *   POST /api/nudge            {to}: a push to a crew member, one per pair per day.
  *   POST /api/account/delete   {confirm: "DELETE"}
  */
 import {
@@ -36,9 +38,15 @@ import {
   seasonSettingsSchema,
   seasonSignupSchema,
 } from '../../../packages/engine/src/schemas/season.ts';
-import { dayNoteSchema, reviewVoteSchema } from '../../../packages/engine/src/schemas/social.ts';
+import {
+  dayNoteSchema,
+  nudgeSchema,
+  reactSchema,
+  reviewVoteSchema,
+} from '../../../packages/engine/src/schemas/social.ts';
 import type { z } from 'zod';
 import type { Db } from '../_shared/db.ts';
+import { dispatchDue, type PushSender } from '../_shared/notify.ts';
 import {
   CORS_HEADERS,
   bearerToken,
@@ -51,9 +59,16 @@ import {
 
 export interface ApiDeps {
   db: Db;
+  /** Sends a nudge at once instead of at the next tick. */
+  send?: PushSender | null;
 }
 
-type Route = (ctx: { db: Db; userId: string; req: Request }) => Promise<Response>;
+type Route = (ctx: {
+  db: Db;
+  userId: string;
+  req: Request;
+  send: PushSender | null;
+}) => Promise<Response>;
 
 const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/sync-key/rotate': { POST: rotateSyncKey },
@@ -70,6 +85,8 @@ const ROUTES: Record<string, Partial<Record<string, Route>>> = {
   '/admin/cancel-season': { POST: cancelSeason },
   '/review/vote': { POST: reviewVote },
   '/day/note': { POST: dayNote },
+  '/react': { POST: react },
+  '/nudge': { POST: nudge },
   '/account/delete': { POST: deleteAccount },
 };
 
@@ -79,7 +96,10 @@ function routeOf(url: string): string {
   return path.replace(/^(?:\/functions\/v1)?\/api(?=\/|$)/, '') || '/';
 }
 
-export function createApiHandler({ db }: ApiDeps): (req: Request) => Promise<Response> {
+export function createApiHandler({
+  db,
+  send = null,
+}: ApiDeps): (req: Request) => Promise<Response> {
   // The web app calls /api from the browser. Auth is a bearer token (never a cookie), so any
   // origin may call; the preflight needs no auth (the gateway lets OPTIONS through).
   const handle = async (req: Request): Promise<Response> => {
@@ -93,7 +113,7 @@ export function createApiHandler({ db }: ApiDeps): (req: Request) => Promise<Res
     const { data, error } = await db.auth.getUser(token);
     if (error || !data.user) return fail(401, 'unauthorized', 'Sign in first.');
 
-    return route({ db, userId: data.user.id, req });
+    return route({ db, userId: data.user.id, req, send });
   };
   return async (req) => {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -352,6 +372,36 @@ async function dayNote({ db, userId, req }: Ctx): Promise<Response> {
     p_text: input.text,
   });
   return reviewResult(data, error);
+}
+
+async function react({ db, userId, req }: Ctx): Promise<Response> {
+  const input = await body(req, reactSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('comment_add', {
+    p_user_id: userId,
+    p_game_id: input.game_id,
+    p_kind: 'emoji' in input ? 'reaction' : 'text',
+    p_body: 'emoji' in input ? input.emoji : input.text,
+  });
+  if (error) throw new Error(error.message);
+  return data === 'ok' ? json(200, { ok: true }) : fail(404, 'not_found', 'No such game.');
+}
+
+async function nudge({
+  db,
+  userId,
+  req,
+  send,
+}: Ctx & { send: PushSender | null }): Promise<Response> {
+  const input = await body(req, nudgeSchema);
+  if (!input) return badRequest();
+  const { data, error } = await db.rpc('nudge_send', { p_from: userId, p_to: input.to });
+  if (error) throw new Error(error.message);
+  if (data === 'already')
+    return fail(409, 'already', 'You already nudged them today. Try again tomorrow.');
+  if (data !== 'ok') return fail(404, 'not_found', 'They are not in your crew.');
+  await dispatchDue(db, send);
+  return json(200, { ok: true });
 }
 
 async function deleteAccount({ db, userId, req }: Ctx): Promise<Response> {

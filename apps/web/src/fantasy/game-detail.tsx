@@ -1,5 +1,6 @@
 import { formatPoints, MODIFIER_INFO, type ScoreLineKind } from '@t2t/engine';
 import { DateTime } from 'luxon';
+import type { ReactNode } from 'react';
 import { Card } from '../components/card.tsx';
 import type { FantasyData, Game } from './fantasy-data.ts';
 import { HourBars } from './hour-bars.tsx';
@@ -21,9 +22,11 @@ interface Props {
   game: Game;
   userId: string;
   now: string;
+  /** Reactions, trash talk and nudge. */
+  social?: ReactNode;
 }
 
-export function GameDetail({ data, game, userId, now }: Props) {
+export function GameDetail({ data, game, userId, now, social }: Props) {
   // Someone else's game is shown from its first player's side.
   const me = game.a === userId || game.b === userId ? userId : game.a;
   const view = matchup(data, game, me, now);
@@ -96,9 +99,7 @@ export function GameDetail({ data, game, userId, now }: Props) {
           </p>
         </Card>
       )}
-      <Card title="Reactions">
-        <p className="text-text-2">Coming soon.</p>
-      </Card>
+      {social}
       {updated && (
         <p className="text-footnote text-text-2 text-center">
           Updated {DateTime.fromISO(updated).toRelative({ base: DateTime.fromISO(now) })}

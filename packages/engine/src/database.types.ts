@@ -185,6 +185,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"comments": {
+                  Row: {
+                    "body": string,"created_at": string,"game_id": string,"id": string,"kind": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"game_id": string,"id"?: string,"kind": string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"game_id"?: string,"id"?: string,"kind"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comments_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "player_games"
+      referencedColumns: ["game_id"]
+    },{
+      foreignKeyName: "comments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"crew_games": {
                   Row: {
                     "beaten": number,"beaten_by": number,"date": string,"result": string,"score": number,"season_id": string,"user_id": string
@@ -460,6 +492,32 @@ isOneToOne: false
                     {
       foreignKeyName: "notification_queue_user_id_fkey"
       columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"nudges": {
+                  Row: {
+                    "day": string,"from_id": string,"to_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"from_id": string,"to_id": string
+                  }
+                  Update: {
+                    "day"?: string,"from_id"?: string,"to_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "nudges_from_id_fkey"
+      columns: ["from_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "nudges_to_id_fkey"
+      columns: ["to_id"]
 isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["id"]
@@ -848,6 +906,9 @@ isOneToOne: false
 "app_now":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"comment_add":
+{ Args: { "p_body": string,"p_game_id": string,"p_kind": string,"p_user_id": string }; Returns: string
+                           },
 "crew_create":
 { Args: { "p_invite_code": string,"p_name": string,"p_user_id": string }; Returns: string
                            },
@@ -902,6 +963,9 @@ isOneToOne: false
                            },
 "notify_season_ids":
 { Args: { "p_user_id"?: string }; Returns: string[]
+                           },
+"nudge_send":
+{ Args: { "p_from": string,"p_to": string }; Returns: string
                            },
 "record_invariant_run":
 { Args: { "p_problems": Json,"p_seasons": number }; Returns: undefined

@@ -17,6 +17,7 @@ import { BracketTab } from '../fantasy/bracket-tab.tsx';
 import { HistoryTab } from '../fantasy/history-tab.tsx';
 import { ReviewsTab } from '../fantasy/reviews-tab.tsx';
 import { SettingsGear } from '../fantasy/settings-gear.tsx';
+import { Social } from '../fantasy/social.tsx';
 import { apiPost } from '../lib/api.ts';
 
 type Me = NonNullable<ReturnType<typeof useMe>>;
@@ -124,5 +125,13 @@ function OneGame({ client, profile, id }: Me & { id: string }) {
     return season.isError ? <EmptyState message="Could not load the game." /> : <Skeleton />;
   const game = data.games.find((g) => g.id === id);
   if (!game || !data.season) return <EmptyState message="That game was not found." />;
-  return <GameDetail data={data} game={game} userId={profile.id} now={now} />;
+  return (
+    <GameDetail
+      data={data}
+      game={game}
+      userId={profile.id}
+      now={now}
+      social={<Social client={client} data={data} game={game} userId={profile.id} />}
+    />
+  );
 }
