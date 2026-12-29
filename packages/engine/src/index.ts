@@ -116,3 +116,4 @@ export {
   type SeasonResultsInput,
 } from './season-results.ts';
 export { checkInvariants, checkModifierExposure, type StoredSeason } from './invariants.ts';
+export { stepsToLead } from './matchup.ts';
