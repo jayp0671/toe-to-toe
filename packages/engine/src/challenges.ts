@@ -256,11 +256,9 @@ export function computeChallenge(input: ChallengeInput): ChallengeResult {
   const compare = (a: Total, b: Total) => Number(a.left) - Number(b.left) || byType(a, b);
   totals.sort((a, b) => compare(a, b) || a.playerId.localeCompare(b.playerId));
   const standings = totals.map((total) => {
-    const { left: gone, team: _team, ...row } = total;
-    return {
-      ...row,
-      rank: gone ? null : 1 + totals.filter((o) => compare(o, total) < 0).length,
-    };
+    const { playerId, points, steps, crowns: won, lives: remaining } = total;
+    const rank = total.left ? null : 1 + totals.filter((o) => compare(o, total) < 0).length;
+    return { playerId, points, steps, crowns: won, lives: remaining, rank };
   });
 
   // A challenge needs someone besides the creator; some types also need something to have happened.
