@@ -1,6 +1,7 @@
 -- P3.5: only a flagged admin sees the overview, and no client can flag one.
 begin;
 select plan(5);
+delete from public.invariant_runs;
 
 insert into auth.users (id, email)
 values ('00000000-0000-4000-f700-000000000001', 'admin@admin.test');
