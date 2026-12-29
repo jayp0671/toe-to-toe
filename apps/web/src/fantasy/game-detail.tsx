@@ -1,9 +1,9 @@
-import { formatPoints, type ScoreLineKind } from '@t2t/engine';
+import { formatPoints, MODIFIER_INFO, type ScoreLineKind } from '@t2t/engine';
 import { DateTime } from 'luxon';
 import { Card } from '../components/card.tsx';
 import type { FantasyData, Game } from './fantasy-data.ts';
 import { HourBars } from './hour-bars.tsx';
-import { crewRank, liveScore, matchup, MODIFIER_NAMES, playerOf } from './model.ts';
+import { crewRank, liveScore, matchup, playerOf } from './model.ts';
 import { ScoreCard } from './score-card.tsx';
 
 const LINES: [ScoreLineKind, string][] = [
@@ -58,7 +58,7 @@ export function GameDetail({ data, game, userId, now }: Props) {
         />
       </Card>
       <Card title="Score breakdown">
-        {modifier && <p className="text-modifier mb-1">{MODIFIER_NAMES[modifier]}</p>}
+        {modifier && <p className="text-modifier mb-1">{MODIFIER_INFO[modifier].name}</p>}
         <table className="w-full text-right">
           <thead className="text-caption text-text-2">
             <tr>

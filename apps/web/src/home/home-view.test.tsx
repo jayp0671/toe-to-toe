@@ -47,3 +47,26 @@ describe('HomeView', () => {
     );
   });
 });
+
+describe('HomeView modifiers (§5.4)', () => {
+  it('shows a revealed modifier and explains it on tap', () => {
+    render(
+      <MemoryRouter>
+        <HomeView
+          data={{
+            players,
+            days,
+            lastSyncedAt: null,
+            modifiers: [{ date: '2027-01-12', type: 'early_bird' }],
+          }}
+          userId="Me"
+          now={toInstant('2027-01-11T21:00:00-05:00')}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Tomorrow: Early Bird' }));
+    expect(screen.getByRole('dialog', { name: 'Early Bird' }).textContent).toContain(
+      'steps before 9 AM count 1.5×',
+    );
+  });
+});

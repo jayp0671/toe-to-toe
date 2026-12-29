@@ -9,16 +9,6 @@ import {
 } from '@t2t/engine';
 import type { FantasyData, FantasyPlayer, Game } from './fantasy-data.ts';
 
-export const MODIFIER_NAMES: Record<string, string> = {
-  double_steps: 'Double Steps',
-  jackpot_10k: '10K Jackpot',
-  pure_steps: 'Pure Steps',
-  no_excuses: 'No Excuses',
-  final_push: 'Final Push',
-  early_bird: 'Early Bird',
-  stairs_day: 'Stairs Day',
-};
-
 export const playerOf = (data: FantasyData, id: string): FantasyPlayer =>
   data.players.find((p) => p.id === id) ?? {
     id,

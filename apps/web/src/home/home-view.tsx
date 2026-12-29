@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Card } from '../components/card.tsx';
 import { EmptyState } from '../components/empty-state.tsx';
+import { ModifierBadge } from '../components/modifier-badge.tsx';
 import { ProgressRing } from '../components/progress-ring.tsx';
 import { SegmentedControl } from '../components/segmented-control.tsx';
 import { SyncChip } from '../components/sync-chip.tsx';
@@ -17,7 +18,7 @@ const PERIODS: Record<string, Period> = {
   Week: 'week',
   Month: 'month',
 };
-const LATER = ["Today's matchup", 'Modifier', 'Challenges', 'Journey'];
+const LATER = ["Today's matchup", 'Challenges', 'Journey'];
 
 interface Props {
   data: HomeData;
@@ -32,11 +33,18 @@ export function HomeView({ data, userId, now }: Props) {
   const steps = today?.steps ?? 0;
   const rows = rankLeaderboard(data.players, data.days, PERIODS[label] ?? 'today', now);
 
+  const local = now.setZone(today?.tz);
+  const modifierOn = (date: string | null) => data.modifiers?.find((m) => m.date === date)?.type;
+  const todayModifier = modifierOn(local.toISODate());
+  const nextModifier = modifierOn(local.plus({ days: 1 }).toISODate());
+
   return (
     <>
       <p className="text-text-2">
         {now.setZone(today?.tz).toFormat('ccc, LLL d', { locale: 'en-US' })}
       </p>
+      {todayModifier && <ModifierBadge type={todayModifier} when="Today" />}
+      {nextModifier && <ModifierBadge type={nextModifier} when="Tomorrow" />}
       <Card>
         <ProgressRing steps={steps} />
         <div className="mt-2 flex flex-col items-center">

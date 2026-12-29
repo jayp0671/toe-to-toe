@@ -1,6 +1,7 @@
 import { formatPoints, localDateOf, toInstant } from '@t2t/engine';
 import { Card } from '../components/card.tsx';
 import { EmptyState } from '../components/empty-state.tsx';
+import { ModifierBadge } from '../components/modifier-badge.tsx';
 import type { FantasyData } from './fantasy-data.ts';
 import { crewRank, liveScore, matchup, myGames, playerOf } from './model.ts';
 import { ScoreCard } from './score-card.tsx';
@@ -33,8 +34,14 @@ export function MatchupTab({ data, userId, now }: Props) {
   const results = games.filter((g) => g.status === 'final').reverse();
 
   if (!playing) return <EmptyState message="You are not in this season." />;
+  const tomorrow = localDateOf(toInstant(now).plus({ days: 1 }), tz);
+  // Only revealed modifiers ever reach the client.
+  const todayModifier = data.modifiers[today];
+  const nextModifier = data.modifiers[tomorrow];
   return (
     <>
+      {todayModifier && <ModifierBadge type={todayModifier} when="Today" />}
+      {nextModifier && <ModifierBadge type={nextModifier} when="Tomorrow" />}
       {todays ? (
         <ScoreCard
           data={data}

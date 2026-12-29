@@ -1,9 +1,14 @@
-import { formatPoints, MODIFIERS, type ModifierConfig, type ScoringConfig } from '@t2t/engine';
+import {
+  formatPoints,
+  MODIFIERS,
+  type ModifierConfig,
+  type ScoringConfig,
+  MODIFIER_INFO,
+} from '@t2t/engine';
 import { useState } from 'react';
 import { Button } from '../components/button.tsx';
 import { Field } from '../components/field.tsx';
 import type { ManagedSeason } from './commissioner-data.ts';
-import { MODIFIER_NAMES } from './model.ts';
 
 export interface Settings {
   scoring: ScoringConfig;
@@ -117,7 +122,7 @@ export function SettingsForm({
           {MODIFIERS.map((type) => (
             <Toggle
               key={type}
-              label={MODIFIER_NAMES[type] ?? type}
+              label={MODIFIER_INFO[type].name}
               on={modifiers.types.includes(type)}
               onChange={(on) =>
                 setModifiers({

@@ -1,4 +1,4 @@
-import { formatPoints } from '@t2t/engine';
+import { formatPoints, MODIFIER_INFO } from '@t2t/engine';
 import { Link } from 'react-router';
 import { Avatar } from '../components/avatar.tsx';
 import { Card } from '../components/card.tsx';
@@ -6,7 +6,7 @@ import { StatusPill } from '../components/status-pill.tsx';
 import { syncChipState } from '../components/sync-chip.tsx';
 import { avatarProps } from '../profile/avatar-value.ts';
 import type { FantasyData } from './fantasy-data.ts';
-import { MODIFIER_NAMES, playerOf, type Matchup } from './model.ts';
+import { playerOf, type Matchup } from './model.ts';
 
 const LABELS = { live: 'Live', finalizing: 'Finalizing', review: 'Review', final: 'Final' };
 const points = (value: number | null) => (value === null ? '–' : formatPoints(value));
@@ -27,7 +27,7 @@ export function ScoreCard({ data, view, now, caption }: Props) {
 
   return (
     <Card caption={caption} action={<StatusPill status={view.status} />}>
-      {modifier && <p className="text-modifier text-footnote">{MODIFIER_NAMES[modifier]}</p>}
+      {modifier && <p className="text-modifier text-footnote">{MODIFIER_INFO[modifier].name}</p>}
       <Link to={`/fantasy/game/${view.game.id}`} aria-label={label} className="block">
         <div className="grid grid-cols-2 gap-3">
           {([view.me, view.them] as const).map((id, i) => {

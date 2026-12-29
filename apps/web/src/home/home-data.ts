@@ -1,4 +1,4 @@
-import { systemClock, type StepDay } from '@t2t/engine';
+import { systemClock, type ModifierId, type StepDay } from '@t2t/engine';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { Client } from '../lib/supabase.ts';
@@ -15,6 +15,8 @@ export interface HomeData {
   players: HomePlayer[];
   days: StepDay[];
   lastSyncedAt: string | null;
+  /** Revealed modifiers only; the database hides the rest. */
+  modifiers?: { date: string; type: ModifierId }[];
 }
 
 const CACHE = 't2t.home.';
@@ -60,7 +62,20 @@ async function load(client: Client, userId: string): Promise<HomeData> {
   if (days.error) throw new Error(days.error.message);
   const status = await client.rpc('my_sync_status');
   if (status.error) throw new Error(status.error.message);
-  return { players, days: days.data, lastSyncedAt: status.data[0]?.last_sync_at ?? null };
+  const modifiers = await client
+    .from('revealed_modifiers')
+    .select('date, type')
+    .gte('date', systemClock.now().minus({ days: 1 }).toISODate());
+  if (modifiers.error) throw new Error(modifiers.error.message);
+  return {
+    players,
+    modifiers: modifiers.data.map((m) => ({
+      date: m.date as string,
+      type: m.type as ModifierId,
+    })),
+    days: days.data,
+    lastSyncedAt: status.data[0]?.last_sync_at ?? null,
+  };
 }
 
 function cached(userId: string): { data: HomeData; at: number } | undefined {
