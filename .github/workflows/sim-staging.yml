@@ -1,0 +1,46 @@
+name: sim-staging
+# Plays a whole fake season on STAGING only (test mode, a past month), then cleans up.
+on:
+  push:
+    branches: [claude/trusting-clarke-cwj1je]
+    paths: [.github/workflows/sim-staging.yml]
+permissions:
+  contents: read
+concurrency: sim-staging
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: staging
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SIM_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Read staging keys (masked)
+        run: |
+          api=https://api.supabase.com/v1/projects/$REF
+          auth="Authorization: Bearer $SUPABASE_ACCESS_TOKEN"
+          service=$(curl -fsS -H "$auth" "$api/api-keys?reveal=true" | jq -r '.[]|select(.name=="service_role").api_key')
+          cron=$(curl -fsS -H "$auth" -H 'Content-Type: application/json' "$api/database/query" \
+            -d '{"query":"select decrypted_secret s from vault.decrypted_secrets where name = '"'"'cron_secret'"'"'"}' | jq -r '.[0].s')
+          [ -n "$service" ] && [ "$cron" != null ] || { echo "missing key"; exit 1; }
+          echo "::add-mask::$service"; echo "::add-mask::$cron"
+          { echo "SIM_API_URL=https://$REF.supabase.co"; echo "SIM_SERVICE_KEY=$service"; echo "SIM_CRON_SECRET=$cron"; } >> "$GITHUB_ENV"
+      - run: pnpm sim --players 8 --month 2026-10 --zones ET,AT --seed 42
+      - name: Always switch test mode off and remove sim data
+        if: always()
+        run: |
+          [ -n "$SIM_SERVICE_KEY" ] || exit 0
+          h=(-H "apikey: $SIM_SERVICE_KEY" -H "Authorization: Bearer $SIM_SERVICE_KEY" -H 'Content-Type: application/json')
+          curl -fsS -X PATCH "${h[@]}" "$SIM_API_URL/rest/v1/app_config?id=is.true" -d '{"test_mode":false,"fake_now":null}'
+          curl -fsS -X DELETE "${h[@]}" "$SIM_API_URL/rest/v1/crews?name=like.Sim%20*"
+          for id in $(curl -fsS "${h[@]}" "$SIM_API_URL/rest/v1/users?email=like.sim-*%40toe-to-toe.test&select=id" | jq -r '.[].id'); do
+            curl -fsS -X DELETE "${h[@]}" "$SIM_API_URL/auth/v1/admin/users/$id"
+          done
+          echo cleaned
