@@ -2,6 +2,10 @@
 import plistlib, sqlite3, sys, time, uuid
 
 db = sqlite3.connect(sys.argv[1])
+# Core Data triggers call functions plain SQLite lacks: lift them while inserting.
+triggers = db.execute("select name, sql from sqlite_master where type='trigger'").fetchall()
+for trigger, _ in triggers:
+    db.execute(f'drop trigger "{trigger}"')
 
 
 def add(name, actions):
@@ -29,4 +33,6 @@ def log(kind, amount, unit):
 
 add("Seed", [log("Step Count", "1234", "count"), log("Flights Climbed", "3", "count")])
 add("Sync", plistlib.load(open(sys.argv[2], "rb"))["WFWorkflowActions"])
+for _, sql in triggers:
+    db.execute(sql)
 db.commit()
