@@ -1,0 +1,22 @@
+name: sim-test
+on:
+  push:
+    branches: [claude/trusting-clarke-cwj1je]
+    paths: [.github/workflows/sim-test.yml, shortcut/sim/**]
+permissions:
+  contents: read
+jobs:
+  sim:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          ID=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
+          xcrun simctl launch "$ID" com.apple.shortcuts; sleep 40
+          D=$HOME/Library/Developer/CoreSimulator/Devices/$ID/data
+          echo "DBS:"; find "$D" -name '*.sqlite' 2>/dev/null | grep -iE 'shortcut|workflow' | sed "s|$D||"
+          DB=$(find "$D" -name 'Shortcuts.sqlite' | head -1)
+          [ -n "$DB" ] && { echo "SCHEMA:"; sqlite3 "$DB" .schema | grep -E 'TABLE ZSHORTCUT|TABLE ZCOLLECTION|TABLE Z_PRIMARYKEY'; echo "ROWS:"; sqlite3 -header "$DB" "select * from Z_PRIMARYKEY; select Z_PK,ZNAME,ZWORKFLOWID,ZACTIONCOUNT from ZSHORTCUT"; }
+          xcrun simctl io "$ID" screenshot s.png >/dev/null; sips -Z 600 -s format jpeg -s formatOptions 50 s.png --out s.jpg >/dev/null; echo "IMG:"; base64 -i s.jpg
