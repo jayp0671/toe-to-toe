@@ -146,6 +146,17 @@ interface Player {
   base: number;
   key: string;
   token: string;
+  email: string;
+  password: string;
+}
+
+async function signIn(email: string, password: string): Promise<string> {
+  const session = await post<{ access_token: string }>(
+    '/auth/v1/token?grant_type=password',
+    { email, password },
+    ANON,
+  );
+  return session.access_token;
 }
 
 async function createPlayer(i: number, run: string): Promise<Player> {
@@ -170,13 +181,9 @@ async function createPlayer(i: number, run: string): Promise<Player> {
     user_id: id,
     key_hash: createHash('sha256').update(key).digest('hex'),
   });
-  const session = await post<{ access_token: string }>(
-    '/auth/v1/token?grant_type=password',
-    { email, password },
-    ANON,
-  );
+  const token = await signIn(email, password);
   const base = 3000 + (next() % 11000);
-  return { id, name, tz, watch: i % 2 === 0, base, key, token: session.access_token };
+  return { id, name, tz, watch: i % 2 === 0, base, key, token, email, password };
 }
 
 // ---------------------------------------------------------------- synthetic steps
@@ -477,7 +484,13 @@ async function main(): Promise<boolean> {
     const problems: string[] = [];
     const lastDay = first.daysInMonth - 1;
     let count = 0;
+    let signedInAt = performance.now();
     for (const now of ticks(at(-1, '00:00'), at(lastDay + 2, '00:00'))) {
+      // Logins last an hour of real time, and a run against a hosted project takes longer.
+      if (performance.now() - signedInAt > 30 * 60_000) {
+        for (const p of players) p.token = await signIn(p.email, p.password);
+        signedInAt = performance.now();
+      }
       await setClock(now);
       // Chaos: one player drops out partway through the regular season (§5.8).
       if (args.chaos && now === at(9, '18:00')) {

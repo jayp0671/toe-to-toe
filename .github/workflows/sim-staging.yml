@@ -10,7 +10,7 @@ concurrency: sim-staging
 jobs:
   sim:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 300
     environment: staging
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
