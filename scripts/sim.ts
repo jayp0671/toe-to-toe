@@ -52,15 +52,20 @@ const zones = args.zones.split(',').map((z) => {
 const next = seededRandom(`sim|${args.seed}`);
 const chance = (percent: number) => next() % 100 < percent;
 
-const status = Object.fromEntries(
-  [
-    ...execSync('pnpm exec supabase status -o env', {
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
-      .toString()
-      .matchAll(/^([A-Z_]+)="?(.*?)"?$/gm),
-  ].map((m) => [m[1], m[2]]),
-);
+// SIM_API_URL and friends point the run at a hosted test project; otherwise the local stack.
+const status: Record<string, string | undefined> = process.env['SIM_API_URL']
+  ? {
+      API_URL: process.env['SIM_API_URL'],
+      SERVICE_ROLE_KEY: process.env['SIM_SERVICE_KEY'],
+      ANON_KEY: process.env['SIM_ANON_KEY'],
+    }
+  : Object.fromEntries(
+      [
+        ...execSync('pnpm exec supabase status -o env', { stdio: ['ignore', 'pipe', 'ignore'] })
+          .toString()
+          .matchAll(/^([A-Z_]+)="?(.*?)"?$/gm),
+      ].map((m) => [m[1], m[2]]),
+    );
 const URL_ = status['API_URL'] as string;
 const SERVICE = status['SERVICE_ROLE_KEY'] as string;
 const ANON = status['ANON_KEY'] as string;
@@ -92,7 +97,10 @@ const setClock = (iso: string | null) =>
     body: JSON.stringify({ test_mode: iso !== null, fake_now: iso }),
   });
 const job = (name: string) =>
-  http(`/functions/v1/${name}`, { body: '{}', headers: { CRON_SECRET: 'local-dev-cron-secret' } });
+  http(`/functions/v1/${name}`, {
+    body: '{}',
+    headers: { CRON_SECRET: process.env['SIM_CRON_SECRET'] ?? 'local-dev-cron-secret' },
+  });
 
 interface GameRow {
   phase: string;
